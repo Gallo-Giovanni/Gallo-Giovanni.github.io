@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.demonjourney.game",
+      "sha256_cert_fingerprints": [
+        "AD:96:E5:1F:4C:A2:1F:CB:B5:6A:E8:3C:A7:94:E9:AC:B0:CA:31:14:4A:2C:A8:FD:95:25:25:25:D7:C4:B8:27"
+      ]
+    }
+  }
+]
