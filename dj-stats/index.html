@@ -18,7 +18,7 @@ h2{font-size:15px;margin:22px 0 8px;color:var(--mut);font-weight:600;text-transf
 .bar{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13px}.bar .l{width:62px;color:var(--mut)}.bar .t{flex:1;height:14px;background:#2a2638;border-radius:4px;overflow:hidden}.bar .f{display:block;height:100%;background:var(--acc)}.bar .n{width:28px;text-align:right;font-variant-numeric:tabular-nums}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mut);font-weight:500;font-size:12px}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:700px){.two{grid-template-columns:1fr}}
-.err{color:#ff8a7a}.note{color:var(--mut);font-size:12px;margin-top:8px}
+.err{color:#ff8a7a}.btn{background:var(--acc);color:#1b1008;border:0;border-radius:8px;padding:9px 14px;font-weight:600;font-size:14px;cursor:pointer}.btn:disabled{opacity:.5}.note{color:var(--mut);font-size:12px;margin-top:8px}
 .arcano{color:#c77dff}.eterno{color:#ffcf4a}.segreto{color:#ff5a5a}
 </style>
 </head>
@@ -26,6 +26,18 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 <h1>Demon Journey · Cruscotto</h1>
 <div id="upd">Caricamento…</div>
 <div class="grid" id="kpi"></div>
+<div id="adm" hidden>
+ <h2>Nuove email</h2>
+ <div class="box">
+  <div id="admhead" style="font-size:14px;margin-bottom:8px"></div>
+  <textarea id="admlist" readonly rows="3" style="width:100%;background:#15131f;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;font:13px/1.4 ui-monospace,Consolas,monospace;resize:vertical"></textarea>
+  <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+   <button id="admcopy" class="btn">Copia</button>
+   <button id="admmark" class="btn">Segna come aggiunte</button>
+  </div>
+  <div class="note">Incollale in Play Console › Test e rilascio › Test chiusi › Gestisci canale › Tester › elenco "Tester gioco", salva, poi premi "Segna come aggiunte".</div>
+ </div>
+</div>
 <div class="two">
  <div><h2>Zona raggiunta</h2><div class="box" id="zones"></div></div>
  <div><h2>I più forti</h2><div class="box"><table id="top"></table></div></div>
@@ -65,6 +77,25 @@ async function load(){
   document.getElementById('upd').textContent='Aggiornato alle '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
  }catch(e){document.getElementById('upd').innerHTML='<span class="err">Errore nel caricamento ('+esc(e.message)+'). Riprovo tra un minuto.</span>'}
 }
-load();setInterval(load,60000);
+// email dei nuovi iscritti: solo con la chiave privata (dal link personale, poi resta salvata in questo browser)
+const NEWURL='https://nvfpiwrienohvavvceqi.supabase.co/rest/v1/rpc/dj_admin_new',MARKURL='https://nvfpiwrienohvavvceqi.supabase.co/rest/v1/rpc/dj_admin_mark';
+let AK=null,AL=[];
+try{const m=location.hash.match(/k=([0-9a-f]{32})/);if(m){localStorage.setItem('dj_admin',m[1]);history.replaceState(null,'',location.pathname)}AK=localStorage.getItem('dj_admin')}catch(e){}
+const post=(u,b)=>fetch(u,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(b)});
+async function loadAdm(){
+ if(!AK)return;
+ try{
+  const r=await post(NEWURL,{p_key:AK});
+  if(!r.ok){if(r.status>=400&&r.status<500){try{localStorage.removeItem('dj_admin')}catch(e){}AK=null}document.getElementById('adm').hidden=true;return}
+  const d=await r.json();AL=d.emails||[];
+  document.getElementById('adm').hidden=false;
+  document.getElementById('admhead').innerHTML=AL.length?`<b>${AL.length}</b> da aggiungere alla Play Console · già aggiunte: ${fmt(d.invited)}`:`Nessuna email nuova · già aggiunte: ${fmt(d.invited)}`;
+  const t=document.getElementById('admlist'),v=AL.join(', ');if(t.value!==v)t.value=v;t.hidden=!AL.length;
+  document.getElementById('admcopy').disabled=document.getElementById('admmark').disabled=!AL.length;
+ }catch(e){}
+}
+document.getElementById('admcopy').onclick=async()=>{const t=document.getElementById('admlist');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}document.getElementById('admcopy').textContent='Copiate!';setTimeout(()=>document.getElementById('admcopy').textContent='Copia',1500)};
+document.getElementById('admmark').onclick=async()=>{if(!AL.length||!confirm('Hai aggiunto queste '+AL.length+' email alla Play Console?'))return;try{await post(MARKURL,{p_key:AK,p_emails:AL})}catch(e){}loadAdm()};
+load();loadAdm();setInterval(()=>{load();loadAdm()},60000);
 </script>
 </body></html>
