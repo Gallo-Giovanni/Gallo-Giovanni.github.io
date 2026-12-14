@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Demon Journey · Cruscotto</title>
+<style>
+:root{--bg:#14121c;--card:#1f1c2b;--line:#2f2a40;--tx:#ece8f5;--mut:#9a93ad;--acc:#e0703a;--ok:#5fc27e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:18px 14px 40px}
+h1{font-size:20px;margin:0 0 2px}#upd{color:var(--mut);font-size:13px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.k b{display:block;font-size:28px;font-variant-numeric:tabular-nums}.k span{color:var(--mut);font-size:13px}.k i{color:var(--ok);font-style:normal;font-size:13px}
+h2{font-size:15px;margin:22px 0 8px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.bar{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13px}.bar .l{width:62px;color:var(--mut)}.bar .t{flex:1;height:14px;background:#2a2638;border-radius:4px;overflow:hidden}.bar .f{display:block;height:100%;background:var(--acc)}.bar .n{width:28px;text-align:right;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mut);font-weight:500;font-size:12px}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+.err{color:#ff8a7a}.note{color:var(--mut);font-size:12px;margin-top:8px}
+.arcano{color:#c77dff}.eterno{color:#ffcf4a}.segreto{color:#ff5a5a}
+</style>
+</head>
+<body><main>
+<h1>Demon Journey · Cruscotto</h1>
+<div id="upd">Caricamento…</div>
+<div class="grid" id="kpi"></div>
+<div class="two">
+ <div><h2>Zona raggiunta</h2><div class="box" id="zones"></div></div>
+ <div><h2>I più forti</h2><div class="box"><table id="top"></table></div></div>
+</div>
+<h2>Ultimi drop rari</h2><div class="box"><table id="drops"></table></div>
+<div class="note">Si aggiorna da solo ogni minuto. "Attivi" = chi ha giocato o salvato in quel periodo. "Da app" = gioco installato (app di Play o icona sul telefono), "Da browser" = sito aperto nel browser. I tester che hanno accettato l'invito su Google Play si vedono solo nella Play Console.</div>
+</main>
+<script>
+const URL='https://nvfpiwrienohvavvceqi.supabase.co/rest/v1/rpc/dj_stats';
+const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im52ZnBpd3JpZW5vaHZhdnZjZXFpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI4NTQ4MzYsImV4cCI6MjEwODQzMDgzNn0.M_fmOZlu6qbdXw5flxwQsdvJxCgeMTY-WOpxwcLRSpA';
+const fmt=n=>Number(n||0).toLocaleString('it-IT');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const when=t=>{const d=new Date(t);return d.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})};
+function k(v,l,extra){return `<div class="k"><b>${fmt(v)}</b><span>${l}</span>${extra?`<br><i>${extra}</i>`:''}</div>`}
+async function load(){
+ try{
+  const r=await fetch(URL,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:'{}'});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const d=await r.json();
+  document.getElementById('kpi').innerHTML=
+   k(d.testers,'Iscritti alla beta',d.testers_today?`+${fmt(d.testers_today)} oggi`:'')+
+   k(d.players,'Giocatori totali',d.players_today?`+${fmt(d.players_today)} oggi`:'')+
+   k(d.active_15m,'Attivi ora (15 min)')+
+   k(d.active_today,'Attivi oggi')+
+   k(d.active_7d,'Attivi ultimi 7 giorni')+
+   k(d.app_7d,'Da app (7 giorni)')+
+   k(d.web_7d,'Da browser (7 giorni)')+
+   k(d.story_done,'Storia finita')+
+   k(d.chat_today,'Messaggi in chat oggi')+
+   k(d.reports_open,'Segnalazioni aperte');
+  const z=d.zones||[],mx=Math.max(1,...z.map(x=>x.n));
+  document.getElementById('zones').innerHTML=z.length?z.map(x=>`<div class="bar"><span class="l">Zona ${x.zone}</span><span class="t"><span class="f" style="width:${x.n/mx*100}%"></span></span><span class="n">${x.n}</span></div>`).join(''):'Nessun dato';
+  document.getElementById('top').innerHTML='<tr><th>Giocatore</th><th class="r">Zona</th><th class="r">Potere</th></tr>'+(d.top||[]).map(x=>`<tr><td>${esc(x.nickname)}</td><td class="r">${x.zone}</td><td class="r">${fmt(x.power)}</td></tr>`).join('');
+  document.getElementById('drops').innerHTML='<tr><th>Quando</th><th>Giocatore</th><th>Rarità</th><th>Oggetto</th><th class="r">Zona</th></tr>'+((d.drops||[]).map(x=>`<tr><td>${when(x.created_at)}</td><td>${esc(x.nickname)}</td><td class="${esc(x.rarity)}">${esc(x.rarity)}</td><td>${esc(x.slot)}</td><td class="r">${x.zone}</td></tr>`).join('')||'<tr><td colspan="5">Nessuno</td></tr>');
+  document.getElementById('upd').textContent='Aggiornato alle '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ }catch(e){document.getElementById('upd').innerHTML='<span class="err">Errore nel caricamento ('+esc(e.message)+'). Riprovo tra un minuto.</span>'}
+}
+load();setInterval(load,60000);
+</script>
+</body></html>
