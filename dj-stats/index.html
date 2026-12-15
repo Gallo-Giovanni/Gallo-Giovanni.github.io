@@ -42,7 +42,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
  <div><h2>Zona raggiunta</h2><div class="box" id="zones"></div></div>
  <div><h2>I più forti</h2><div class="box"><table id="top"></table></div></div>
 </div>
-<div id="chatsec" hidden><h2>Chat del gioco</h2><div class="box"><div style="margin-bottom:8px"><button id="trbtn" class="btn" hidden>Traduci in italiano in automatico</button></div><div id="chatlist" style="max-height:420px;overflow-y:auto;font-size:14px"></div><div class="note" id="chatnote"></div></div></div>
+<div id="chatsec" hidden><h2>Chat del gioco</h2><div class="box"><div style="margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap"><button id="trall" class="btn">Leggi tutta la chat tradotta</button><button id="trbtn" class="btn" hidden>Traduci in italiano in automatico</button></div><div id="chatlist" style="max-height:420px;overflow-y:auto;font-size:14px"></div><div class="note" id="chatnote"></div></div></div>
 <h2>Ultimi drop rari</h2><div class="box"><table id="drops"></table></div>
 <div class="note">Si aggiorna da solo ogni minuto. "Attivi" = chi ha giocato o salvato in quel periodo. "Da app" = gioco installato (app di Play o icona sul telefono), "Da browser" = sito aperto nel browser. I tester che hanno accettato l'invito su Google Play si vedono solo nella Play Console.</div>
 </main>
@@ -124,7 +124,7 @@ async function loadChat(){
  try{
   const r=await fetch('https://nvfpiwrienohvavvceqi.supabase.co/rest/v1/it_chat?select=id,nickname,body,created_at&order=id.desc&limit=60',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
   if(!r.ok)return;
-  const m=(await r.json()).reverse(),box=document.getElementById('chatlist'),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;
+  const m=(await r.json()).reverse();lastMsgs=m;const box=document.getElementById('chatlist');const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;
   document.getElementById('chatsec').hidden=false;
   const b=document.getElementById('trbtn');b.hidden=!hasAPI||trOn;
   const rows=[];
@@ -140,6 +140,13 @@ async function loadChat(){
   document.getElementById('chatnote').textContent='Ultimi '+m.length+' messaggi · si aggiorna ogni 30 secondi';
  }catch(e){}
 }
+let lastMsgs=[];
+document.getElementById('trall').onclick=()=>{
+ // tutta la chat in un'unica pagina di Google Traduttore (dal più vecchio al più nuovo, fino a circa 4500 caratteri)
+ const lines=lastMsgs.map(x=>`${new Date(x.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})} ${x.nickname}: ${x.body}`);
+ let out=[],n=0;for(let i=lines.length-1;i>=0;i--){if(n+lines[i].length+1>4500)break;out.unshift(lines[i]);n+=lines[i].length+1}
+ window.open(gt(out.join('\n')),'_blank','noopener');
+};
 document.getElementById('trbtn').onclick=async()=>{trOn=true;try{localStorage.setItem('dj_tr_on','1')}catch(e){}document.getElementById('trbtn').hidden=true;loadChat()};
 load();loadAdm();loadChat();setInterval(()=>{load();loadAdm()},60000);setInterval(loadChat,30000);
 </script>
