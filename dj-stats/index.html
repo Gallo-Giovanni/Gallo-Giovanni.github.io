@@ -124,7 +124,7 @@ async function loadChat(){
  try{
   const r=await fetch('https://nvfpiwrienohvavvceqi.supabase.co/rest/v1/it_chat?select=id,nickname,body,created_at&order=id.desc&limit=60',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
   if(!r.ok)return;
-  const m=(await r.json()).reverse();lastMsgs=m;const box=document.getElementById('chatlist');const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;
+  const m=(await r.json()).reverse();for(const x of m)if(typeof x.body==='string'&&x.body.startsWith('§cap|')){const[,sp,kd,k]=x.body.split('|');x.body=`🏆 ha soggiogato ${kd==='secret'?'il boss segreto':kd==='portal'?'il guardiano del portale':'il boss'} ${sp}`+(kd==='secret'?'':` (${k} ${kd==='portal'?'tentativi':'uccisioni'})`)}lastMsgs=m;const box=document.getElementById('chatlist');const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;
   document.getElementById('chatsec').hidden=false;
   const b=document.getElementById('trbtn');b.hidden=!hasAPI||trOn;
   const rows=[];
