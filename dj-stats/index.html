@@ -42,6 +42,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
  <div><h2>Zona raggiunta</h2><div class="box" id="zones"></div></div>
  <div><h2>I più forti</h2><div class="box"><table id="top"></table></div></div>
 </div>
+<div id="chatsec" hidden><h2>Chat del gioco</h2><div class="box"><div id="chatlist" style="max-height:420px;overflow-y:auto;font-size:14px"></div><div class="note" id="chatnote"></div></div></div>
 <h2>Ultimi drop rari</h2><div class="box"><table id="drops"></table></div>
 <div class="note">Si aggiorna da solo ogni minuto. "Attivi" = chi ha giocato o salvato in quel periodo. "Da app" = gioco installato (app di Play o icona sul telefono), "Da browser" = sito aperto nel browser. I tester che hanno accettato l'invito su Google Play si vedono solo nella Play Console.</div>
 </main>
@@ -96,6 +97,19 @@ async function loadAdm(){
 }
 document.getElementById('admcopy').onclick=async()=>{const t=document.getElementById('admlist');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}document.getElementById('admcopy').textContent='Copiate!';setTimeout(()=>document.getElementById('admcopy').textContent='Copia',1500)};
 document.getElementById('admmark').onclick=async()=>{if(!AL.length||!confirm('Hai aggiunto queste '+AL.length+' email alla Play Console?'))return;try{await post(MARKURL,{p_key:AK,p_emails:AL})}catch(e){}loadAdm()};
-load();loadAdm();setInterval(()=>{load();loadAdm()},60000);
+// chat del gioco: solo con la chiave privata, si aggiorna ogni 30 secondi
+async function loadChat(){
+ if(!AK)return;
+ try{
+  const r=await fetch('https://nvfpiwrienohvavvceqi.supabase.co/rest/v1/it_chat?select=id,nickname,body,created_at&order=id.desc&limit=60',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
+  if(!r.ok)return;
+  const m=(await r.json()).reverse(),box=document.getElementById('chatlist'),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;
+  document.getElementById('chatsec').hidden=false;
+  box.innerHTML=m.length?m.map(x=>`<div style="padding:5px 0;border-bottom:1px solid var(--line)"><span style="color:var(--mut);font-size:12px">${when(x.created_at)}</span> <b style="color:var(--acc)">${esc(x.nickname)}</b> ${esc(x.body)}</div>`).join(''):'<div style="color:var(--mut)">Nessun messaggio</div>';
+  if(atEnd)box.scrollTop=box.scrollHeight;
+  document.getElementById('chatnote').textContent='Ultimi '+m.length+' messaggi · si aggiorna ogni 30 secondi';
+ }catch(e){}
+}
+load();loadAdm();loadChat();setInterval(()=>{load();loadAdm()},60000);setInterval(loadChat,30000);
 </script>
 </body></html>
