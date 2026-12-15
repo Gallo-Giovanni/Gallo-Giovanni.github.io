@@ -43,7 +43,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
  <div><h2>I più forti</h2><div class="box"><table id="top"></table></div></div>
 </div>
 <div id="chatsec" hidden><h2>Chat del gioco</h2><div class="box"><div style="margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap"><button id="trall" class="btn">Leggi tutta la chat tradotta</button><button id="trbtn" class="btn" hidden>Traduci in italiano in automatico</button></div><div id="chatlist" style="max-height:420px;overflow-y:auto;font-size:14px"></div><div class="note" id="chatnote"></div></div></div>
-<h2>Ultimi drop rari</h2><div class="box"><table id="drops"></table></div>
+<h2>Ultime catture di boss, boss segreti e guardiani</h2><div class="box"><table id="drops"></table></div>
 <div class="note">Si aggiorna da solo ogni minuto. "Attivi" = chi ha giocato o salvato in quel periodo. "Da app" = gioco installato (app di Play o icona sul telefono), "Da browser" = sito aperto nel browser. I tester che hanno accettato l'invito su Google Play si vedono solo nella Play Console.</div>
 </main>
 <script>
@@ -53,6 +53,7 @@ const fmt=n=>Number(n||0).toLocaleString('it-IT');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const when=t=>{const d=new Date(t);return d.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})};
 function k(v,l,extra){return `<div class="k"><b>${fmt(v)}</b><span>${l}</span>${extra?`<br><i>${extra}</i>`:''}</div>`}
+const CAPN={"revuoto":"Lucifero","imperatore":"Imperatore","divoratore":"Serafino","reginaquarzo":"Albero Antico","diana":"Diana","revuoto_s":"Cerbero","reginaquarzo_s":"Re dei Centauri","imperatore_s":"Drago del Vulcano","divoratore_s":"Sole Vivente","diana_s":"Balena delle Maree","cometuga_s":"Gargoyle Gigante","bzzt_s":"Minotauro Gigante","astrillo_s":"Astrillo Gigante","nebulina_s":"Medusa Gigante","geodino_s":"Geodino Gigante","gemmerla_s":"Pavone Gigante","quarzillo_s":"Grifone Gigante","prismella_s":"Matelda Gigante","lavarospo_s":"Orso corazzato Gigante","magmolo_s":"Magmolo Gigante","fiammella_s":"Alchimista Gigante","draghetto_s":"Druido Gigante","nullo_s":"Nullo Gigante","corvonero_s":"Valchiria Gigante","tentacula_s":"Arcangelo Gigante","stellanera_s":"Ofanim Gigante","coniglio_s":"Coniglio di Giada Gigante","uomoluna_s":"Uomo della Luna Gigante","lupo_s":"Lupo Mannaro Gigante","astolfo_s":"Astolfo Gigante","revuoto_p":"Colosso di Cristallo","reginaquarzo_p":"Arciere delle Nebulose","imperatore_p":"Cavaliere del Vuoto","divoratore_p":"Custode delle Rune","diana_p":"Cervo delle Stelle"};
 async function load(){
  try{
   const r=await fetch(URL,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:'{}'});
@@ -74,7 +75,8 @@ async function load(){
   const z=d.zones||[],mx=Math.max(1,...z.map(x=>x.n));
   document.getElementById('zones').innerHTML=z.length?z.map(x=>`<div class="bar"><span class="l">Zona ${x.zone}</span><span class="t"><span class="f" style="width:${x.n/mx*100}%"></span></span><span class="n">${x.n}</span></div>`).join(''):'Nessun dato';
   document.getElementById('top').innerHTML='<tr><th>Giocatore</th><th class="r">Zona</th><th class="r">Potere</th></tr>'+(d.top||[]).map(x=>`<tr><td>${esc(x.nickname)}</td><td class="r">${x.zone}</td><td class="r">${fmt(x.power)}</td></tr>`).join('');
-  document.getElementById('drops').innerHTML='<tr><th>Quando</th><th>Giocatore</th><th>Rarità</th><th>Oggetto</th><th class="r">Zona</th></tr>'+((d.drops||[]).map(x=>`<tr><td>${when(x.created_at)}</td><td>${esc(x.nickname)}</td><td class="${esc(x.rarity)}">${esc(x.rarity)}</td><td>${esc(x.slot)}</td><td class="r">${x.zone}</td></tr>`).join('')||'<tr><td colspan="5">Nessuno</td></tr>');
+  try{const rc=await fetch('https://nvfpiwrienohvavvceqi.supabase.co/rest/v1/it_caps?select=nickname,species,kind,kills,created_at&order=id.desc&limit=30',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});const cs=rc.ok?await rc.json():[];
+  document.getElementById('drops').innerHTML='<tr><th>Quando</th><th>Giocatore</th><th>Tipo</th><th>Creatura</th><th class="r">Uccisioni / tentativi</th></tr>'+(cs.map(x=>`<tr><td>${when(x.created_at)}</td><td>${esc(x.nickname)}</td><td>${{boss:'Boss',secret:'Boss segreto',portal:'Guardiano'}[x.kind]||x.kind}</td><td>${esc(CAPN[x.species]||x.species)}</td><td class="r">${x.kind==='secret'?'—':x.kills}</td></tr>`).join('')||'<tr><td colspan="5" style="color:var(--mut)">Nessuna cattura per ora</td></tr>');}catch(e){}
   document.getElementById('upd').textContent='Aggiornato alle '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
  }catch(e){document.getElementById('upd').innerHTML='<span class="err">Errore nel caricamento ('+esc(e.message)+'). Riprovo tra un minuto.</span>'}
 }
