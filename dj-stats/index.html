@@ -26,6 +26,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 <h1>Demon Journey · Cruscotto</h1>
 <div id="upd">Caricamento…</div>
 <div class="grid" id="kpi"></div>
+<div id="flg" hidden>
+ <h2>Controlli di sicurezza</h2>
+ <div class="box"><div id="flghead" style="font-size:14px;margin-bottom:8px"></div><div id="flglist" style="font-size:13px"></div></div>
+</div>
 <div id="adm" hidden>
  <h2>Nuove email</h2>
  <div class="box">
@@ -150,6 +154,23 @@ document.getElementById('trall').onclick=()=>{
  window.open(gt(out.join('\n')),'_blank','noopener');
 };
 document.getElementById('trbtn').onclick=async()=>{trOn=true;try{localStorage.setItem('dj_tr_on','1')}catch(e){}document.getElementById('trbtn').hidden=true;loadChat()};
-load();loadAdm();loadChat();setInterval(()=>{load();loadAdm()},60000);setInterval(loadChat,30000);
+
+// 19/12/2026: segnalazioni dei controlli anti-trucchi (salti di zona/potere, orologio, salvataggio modificato, record troppo veloci)
+const FLGURL='https://nvfpiwrienohvavvceqi.supabase.co/rest/v1/rpc/dj_admin_flags',MODURL='https://nvfpiwrienohvavvceqi.supabase.co/rest/v1/rpc/dj_admin_moderate';
+const FK={zone_jump:'Salto di zone',power_jump:'Salto di potere',clock:'Tempo di gioco impossibile',tamper:'Salvataggio modificato a mano',fast_zone:'Record troppo veloce',tower_jump:'Salto di piani nella Torre'};
+const fdet=(k,d)=>{d=d||{};return k==='zone_jump'?`zona ${d.from} → ${d.to} in ${d.min} min`:k==='power_jump'?`potere ${fmt(d.from)} → ${fmt(d.to)} in meno di un'ora`:k==='clock'?`${d.clock_h} h di gioco su ${d.real_h} h dalla registrazione`:k==='tamper'?`firma non valida (${d.n} volte)`:k==='fast_zone'?`zona ${d.zone} in ${Math.round(d.secs)} s (mediana ${d.median} s)`:k==='tower_jump'?`piano ${d.from} → ${d.to}`:JSON.stringify(d)};
+const esch=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function loadFlags(){
+ if(!AK)return;
+ try{
+  const r=await post(FLGURL,{p_key:AK});if(!r.ok)return;
+  const L=await r.json(),open=L.filter(x=>!x.reviewed);
+  document.getElementById('flg').hidden=false;
+  document.getElementById('flghead').innerHTML=open.length?`<b>${open.length}</b> segnalazioni da guardare`:'Nessuna segnalazione da guardare';
+  document.getElementById('flglist').innerHTML=L.slice(0,60).map(x=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);${x.reviewed?'opacity:.5':''}"><div style="flex:1"><b>${esch(x.nickname)}</b> · ${FK[x.kind]||x.kind}${x.hidden?' · <i>nascosto</i>':''}${x.banned?' · <i>bannato</i>':''}<br><span style="opacity:.75">${fdet(x.kind,x.detail)} · ${new Date(x.created_at).toLocaleString('it-IT')}</span></div>${x.reviewed?'':`<button class="btn" data-mod="ok" data-n="${esch(x.nickname)}">Ok</button>`}<button class="btn" data-mod="${x.hidden?'show':'hide'}" data-n="${esch(x.nickname)}">${x.hidden?'Mostra':'Nascondi'}</button></div>`).join('');
+ }catch(e){}
+}
+document.getElementById('flglist').onclick=async e=>{const b=e.target.closest('[data-mod]');if(!b)return;const a=b.dataset.mod;if(a==='hide'&&!confirm('Nascondere '+b.dataset.n+' dalle classifiche?'))return;try{await post(MODURL,{p_key:AK,p_nick:b.dataset.n,p_action:a})}catch(e){}loadFlags()};
+load();loadAdm();loadFlags();loadChat();setInterval(()=>{load();loadAdm();loadFlags()},60000);setInterval(loadChat,30000);
 </script>
 </body></html>
