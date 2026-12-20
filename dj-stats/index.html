@@ -164,7 +164,7 @@ async function loadFlags(){
  if(!AK)return;
  try{
   const r=await post(FLGURL,{p_key:AK});if(!r.ok)return;
-  const L=await r.json(),open=L.filter(x=>!x.reviewed);
+  const L=(await r.json()).filter(x=>!x.reviewed),open=L;
   document.getElementById('flg').hidden=false;
   document.getElementById('flghead').innerHTML=open.length?`<b>${open.length}</b> segnalazioni da guardare`:'Nessuna segnalazione da guardare';
   document.getElementById('flglist').innerHTML=L.slice(0,60).map(x=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);${x.reviewed?'opacity:.5':''}"><div style="flex:1"><b>${esch(x.nickname)}</b> · ${FK[x.kind]||x.kind}${x.hidden?' · <i>nascosto</i>':''}${x.banned?' · <i>bannato</i>':''}<br><span style="opacity:.75">${fdet(x.kind,x.detail)} · ${new Date(x.created_at).toLocaleString('it-IT')}</span></div>${x.reviewed?'':`<button class="btn" data-mod="ok" data-n="${esch(x.nickname)}">Ok</button>`}<button class="btn" data-mod="${x.hidden?'show':'hide'}" data-n="${esch(x.nickname)}">${x.hidden?'Mostra':'Nascondi'}</button></div>`).join('');
