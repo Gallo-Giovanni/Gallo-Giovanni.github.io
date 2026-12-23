@@ -20,16 +20,20 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:700px){.two{grid-template-columns:1fr}}
 .err{color:#ff8a7a}.btn{background:var(--acc);color:#1b1008;border:0;border-radius:8px;padding:9px 14px;font-weight:600;font-size:14px;cursor:pointer}.btn:disabled{opacity:.5}.note{color:var(--mut);font-size:12px;margin-top:8px}
 .arcano{color:#c77dff}.eterno{color:#ffcf4a}.segreto{color:#ff5a5a}
+.tabs{display:flex;gap:6px;margin:0 0 14px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}.tabs button{flex:1;padding:10px 2px;border-radius:9px;background:var(--card);border:1px solid var(--line);font:600 13px system-ui,sans-serif;color:var(--mut);cursor:pointer}.tabs .on{background:var(--acc);color:#1b1008}
+[hidden]{display:none!important}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.b2{background:#2a2638;color:var(--tx);border:1px solid #453e5c;border-radius:8px;padding:9px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}.b2:disabled{opacity:.5}.red{background:#4a1f22;border-color:#8a3a3a;color:#ffb3a8}
+.in{width:100%;background:#15131f;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--tx);font:15px system-ui,sans-serif}.row .in{flex:1;width:auto;min-width:120px}.s{color:var(--mut);font-size:12.5px}.sec{font-size:12px;color:var(--mut);margin-top:14px;font-weight:600;text-transform:uppercase}
+.li{padding:8px 0;border-top:1px solid var(--line);font-size:14px}.li:first-child{border-top:0}.pl{display:flex;justify-content:space-between;gap:8px;cursor:pointer;width:100%;background:none;border:0;border-top:1px solid var(--line);color:var(--tx);text-align:left;font:14px/1.4 system-ui,sans-serif;padding:9px 0}
+.sw{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.sw:first-child{border-top:0}.sw>div{flex:1}.tg{width:46px;height:26px;border-radius:13px;background:#4a4360;border:0;position:relative;cursor:pointer;flex:none}.tg:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:10px;background:#bbb}.tg.y{background:var(--ok)}.tg.y:after{left:23px;background:#fff}
+#dlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}#dlg .box{width:100%;max-width:380px}#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#ece8f5;color:#14121c;border-radius:10px;padding:10px 16px;font-weight:600;font-size:14px;z-index:30;max-width:92vw}
 </style>
 </head>
 <body><main>
 <h1>Demon Journey · Cruscotto</h1>
 <div id="upd">Caricamento…</div>
+<nav class="tabs" id="tabs" hidden><button data-tab="dati" class="on">Dati</button><button data-tab="gioc">Giocatori</button><button data-tab="gioco">Gioco</button><button data-tab="reg">Registro</button></nav>
+<section id="t-dati">
 <div class="grid" id="kpi"></div>
-<div id="flg" hidden>
- <h2>Controlli di sicurezza</h2>
- <div class="box"><div id="flghead" style="font-size:14px;margin-bottom:8px"></div><div id="flglist" style="font-size:13px"></div></div>
-</div>
 <div id="adm" hidden>
  <h2>Nuove email</h2>
  <div class="box">
@@ -46,10 +50,31 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
  <div><h2>Zona raggiunta</h2><div class="box" id="zones"></div></div>
  <div><h2>I più forti</h2><div class="box"><table id="top"></table></div></div>
 </div>
-<div id="chatsec" hidden><h2>Chat del gioco</h2><div class="box"><div style="margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap"><button id="trall" class="btn">Leggi tutta la chat tradotta</button><button id="trbtn" class="btn" hidden>Traduci in italiano in automatico</button></div><div id="chatlist" style="max-height:420px;overflow-y:auto;font-size:14px"></div><div class="note" id="chatnote"></div></div></div>
 <h2>Ultime catture di boss, boss segreti e guardiani</h2><div class="box"><table id="drops"></table></div>
 <div class="note">Si aggiorna da solo ogni minuto. "Attivi" = chi ha giocato o salvato in quel periodo. "Da app" = gioco installato (app di Play o icona sul telefono), "Da browser" = sito aperto nel browser. I tester che hanno accettato l'invito su Google Play si vedono solo nella Play Console.</div>
-</main>
+</section>
+<section id="t-gioc" hidden>
+<h2>Cerca giocatore</h2><input class="in" id="pq" placeholder="Nome, o parte del nome" autocomplete="off" autocapitalize="off" spellcheck="false">
+<div id="pcard"></div>
+<h2 id="plh">Visti di recente</h2><div class="box" id="plist"></div>
+<div id="flg" hidden>
+ <h2>Controlli di sicurezza</h2>
+ <div class="box"><div id="flghead" style="font-size:14px;margin-bottom:8px"></div><div id="flglist" style="font-size:13px"></div></div>
+</div>
+</section>
+<section id="t-gioco" hidden>
+<h2>Interruttori</h2><div class="box" id="sws"></div>
+<h2>Avviso ai giocatori</h2><div class="box"><textarea class="in" id="sen" rows="2" maxlength="200" placeholder="Testo in inglese (max 200)"></textarea><textarea class="in" id="sit" rows="2" maxlength="200" style="margin-top:6px" placeholder="Testo in italiano (max 200)"></textarea>
+<div class="row"><button class="b2 red" data-say="say_chat">Scrivi in chat</button><button class="b2 red" data-say="say_push" id="spush">Manda notifica</button></div><div class="note">In chat escono due messaggi, inglese e italiano, a nome Demon Journey. La notifica arriva entro un minuto: in italiano a chi gioca in italiano, in inglese a tutti gli altri.</div></div>
+<h2>Messaggi segnalati</h2><div class="box" id="reps"></div>
+<div id="chatsec" hidden><h2>Chat del gioco</h2><div class="box"><div style="margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap"><button id="trall" class="btn">Leggi tutta la chat tradotta</button><button id="trbtn" class="btn" hidden>Traduci in italiano in automatico</button></div><div id="chatlist" style="max-height:420px;overflow-y:auto;font-size:14px"></div><div class="note" id="chatnote"></div></div></div>
+</section>
+<section id="t-reg" hidden>
+<h2>PIN</h2><div class="box"><div id="pinst" class="s"></div><div class="row"><input class="in" id="pold" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN attuale"><input class="in" id="pnew" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN nuovo (6-12 cifre)"><button class="btn" id="psave">Salva</button></div><div class="note">Serve per i tasti rossi, gli interruttori e i regali. Dopo 5 errori si blocca per 15 minuti.</div></div>
+<h2>Copie delle partite</h2><div class="box s" id="bks"></div>
+<h2>Ultime azioni</h2><div class="box" id="log"></div>
+</section>
+</main><div id="dlg" hidden></div><div id="msg" role="status" hidden></div>
 <script>
 const URL='https://nvfpiwrienohvavvceqi.supabase.co/rest/v1/rpc/dj_stats';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im52ZnBpd3JpZW5vaHZhdnZjZXFpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI4NTQ4MzYsImV4cCI6MjEwODQzMDgzNn0.M_fmOZlu6qbdXw5flxwQsdvJxCgeMTY-WOpxwcLRSpA';
@@ -167,10 +192,70 @@ async function loadFlags(){
   const L=(await r.json()).filter(x=>!x.reviewed),open=L;
   document.getElementById('flg').hidden=false;
   document.getElementById('flghead').innerHTML=open.length?`<b>${open.length}</b> segnalazioni da guardare`:'Nessuna segnalazione da guardare';
-  document.getElementById('flglist').innerHTML=L.slice(0,60).map(x=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);${x.reviewed?'opacity:.5':''}"><div style="flex:1"><b>${esch(x.nickname)}</b> · ${FK[x.kind]||x.kind}${x.hidden?' · <i>nascosto</i>':''}${x.banned?' · <i>bannato</i>':''}<br><span style="opacity:.75">${fdet(x.kind,x.detail)} · ${new Date(x.created_at).toLocaleString('it-IT')}</span></div>${x.reviewed?'':`<button class="btn" data-mod="ok" data-n="${esch(x.nickname)}">Ok</button>`}<button class="btn" data-del="${x.id}" title="Elimina la segnalazione">Elimina</button></div>`).join('');
+  document.getElementById('flglist').innerHTML=L.slice(0,60).map(x=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);${x.reviewed?'opacity:.5':''}"><div style="flex:1"><b data-find="${esch(x.nickname)}" style="cursor:pointer;text-decoration:underline">${esch(x.nickname)}</b> · ${FK[x.kind]||x.kind}${x.hidden?' · <i>nascosto</i>':''}${x.banned?' · <i>bannato</i>':''}<br><span style="opacity:.75">${fdet(x.kind,x.detail)} · ${new Date(x.created_at).toLocaleString('it-IT')}</span></div>${x.reviewed?'':`<button class="btn" data-mod="ok" data-n="${esch(x.nickname)}">Ok</button>`}<button class="btn" data-del="${x.id}" title="Elimina la segnalazione">Elimina</button></div>`).join('');
  }catch(e){}
 }
 document.getElementById('flglist').onclick=async e=>{const d=e.target.closest('[data-del]');if(d){if(!confirm('Eliminare questa segnalazione?'))return;try{await post('https://nvfpiwrienohvavvceqi.supabase.co/rest/v1/rpc/dj_admin_flag_del',{p_key:AK,p_id:+d.dataset.del})}catch(x){}return loadFlags()}const b=e.target.closest('[data-mod]');if(!b)return;const a=b.dataset.mod;if(a==='hide'&&!confirm('Nascondere '+b.dataset.n+' dalle classifiche?'))return;try{await post(MODURL,{p_key:AK,p_nick:b.dataset.n,p_action:a})}catch(e){}loadFlags()};
+
+// ===== 23/12/2026: schede Giocatori, Gioco, Registro (funzioni dj_admin_get / dj_admin_do / dj_admin_pin_set) =====
+const $=i=>document.getElementById(i),RPC='https://nvfpiwrienohvavvceqi.supabase.co/rest/v1/rpc/';
+const SPC=[["glimmo", "Imp", "comune"], ["cometuga", "Gargoyle", "comune"], ["brinello", "Banshee", "comune"], ["bzzt", "Minotauro", "noncomune"], ["pipistrella", "Arpia", "noncomune"], ["nebulina", "Medusa", "rara"], ["revuoto", "Lucifero", "boss"], ["scheggia", "Penitente", "comune"], ["polvino", "Rovo", "comune"], ["lucciolo", "Falena dell'alba", "comune"], ["sporello", "Pellegrino", "comune"], ["gemmerla", "Pavone", "noncomune"], ["quarzillo", "Grifone", "noncomune"], ["prismella", "Matelda", "rara"], ["reginaquarzo", "Albero Antico", "boss"], ["braciolo", "Fabbro", "comune"], ["scoriatto", "Cacciatrice", "comune"], ["fiammella", "Alchimista", "comune"], ["lapillo", "Balestriere", "noncomune"], ["lavarospo", "Orso corazzato", "noncomune"], ["draghetto", "Druido", "rara"], ["imperatore", "Imperatore", "boss"], ["ombretto", "Crociato di Luce", "comune"], ["spettrina", "Cherubino", "comune"], ["sussurro", "Sacerdotessa del Sole", "comune"], ["corvonero", "Valchiria", "noncomune"], ["tentacula", "Arcangelo", "noncomune"], ["lumispettro", "Beatrice", "rara"], ["stellanera", "Ofanim", "rara"], ["divoratore", "Serafino", "boss"], ["revuoto_s", "Cerbero", "segreto"], ["reginaquarzo_s", "Re dei Centauri", "segreto"], ["imperatore_s", "Drago del Vulcano", "segreto"], ["divoratore_s", "Sole Vivente", "segreto"], ["revuoto_p", "Colosso di Cristallo", "guardiano"], ["reginaquarzo_p", "Arciere delle Nebulose", "guardiano"], ["imperatore_p", "Cavaliere del Vuoto", "guardiano"], ["divoratore_p", "Custode delle Rune", "guardiano"], ["selenita", "Selenita", "comune"], ["coniglio", "Coniglio di Giada", "comune"], ["pierrot", "Pierrot", "comune"], ["lupo", "Lupo Mannaro", "noncomune"], ["uomoluna", "Uomo della Luna", "noncomune"], ["astolfo", "Astolfo", "rara"], ["diana", "Diana", "boss"], ["diana_s", "Balena delle Maree", "segreto"], ["diana_p", "Cervo delle Stelle", "guardiano"]],SPN=Object.fromEntries(SPC.map(x=>[x[0],x[1]]));
+const RAR={comune:'Comuni',noncomune:'Non comuni',rara:'Rare',boss:'Boss',segreto:'Boss segreti',guardiano:'Guardiani del portale'};
+const ERR={pin_none:'Prima scegli un PIN nella scheda Registro',pin_bad:'PIN sbagliato',pin_locked:'Troppi errori: PIN bloccato per 15 minuti',not_found:'Non trovato',already:'Questo regalo è già in attesa',bad_input:'Dati non validi: scrivi entrambi i testi, max 200 caratteri'};
+let PIN='',PINT=0,ST={},CUR=null,TAB='dati',mt=0;
+const say=t=>{const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(mt);mt=setTimeout(()=>m.hidden=true,3500)};
+async function get(w,a){const r=await post(RPC+'dj_admin_get',{p_key:AK,p_what:w,p_arg:a??null});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+// finestra di conferma; col PIN lo chiede solo se non è stato usato negli ultimi 10 minuti (resta in memoria, mai salvato)
+function ask(html,pin,ok){return new Promise(res=>{const need=pin&&!(PIN&&Date.now()-PINT<6e5),d=$('dlg');
+ d.innerHTML=`<form class="box"><div>${html}</div>${need?'<div class="row"><input class="in" id="dpin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN"></div>':''}<div class="row" style="justify-content:flex-end"><button type="button" class="b2" id="dno">Annulla</button><button class="b2 red">${ok||'Conferma'}</button></div></form>`;
+ d.hidden=false;need&&$('dpin').focus();const end=v=>{d.hidden=true;res(v)};
+ $('dno').onclick=()=>end(false);d.firstChild.onsubmit=e=>{e.preventDefault();const o={};d.querySelectorAll('[name]').forEach(x=>o[x.name]=x.value);if(need){PIN=$('dpin').value;PINT=Date.now()}end(o)}})}
+async function act(op,args,pin){try{const r=await post(RPC+'dj_admin_do',{p_key:AK,p_op:op,p_args:args,p_pin:pin?PIN:null});if(!r.ok)throw 0;const j=await r.json();
+ if(j.err){if(/^pin_/.test(j.err))PIN='';say(ERR[j.err]||'Non riuscito');return null}return j}catch(e){say('Collegamento non riuscito: riprova');return null}}
+const ago=t=>{if(!t)return 'mai';const m=(Date.now()-new Date(t))/6e4;return m<2?'adesso':m<60?Math.round(m)+' min fa':m<1440?Math.round(m/60)+' h fa':Math.round(m/1440)+' g fa'};
+let pseq=0;
+async function loadPlayers(){const s=++pseq,q=$('pq').value.trim();try{const L=await get('players',q);if(s!==pseq)return;$('plh').textContent=q?'Risultati':'Visti di recente';
+ $('plist').innerHTML=L.map(x=>`<button class="pl" data-pl="${x.id}"><span><b>${esc(x.nickname)}</b>${x.muted?' · silenziato':''}${x.hidden?' · nascosto':''}${x.banned?' · bloccato':''}<br><span class="s">Zona ${x.zone} · Potere ${fmt(x.power)}</span></span><span class="s">${ago(x.seen)}</span></button>`).join('')||'<span class="s">Nessun giocatore trovato</span>'}catch(e){if(s===pseq)$('plist').textContent='Errore nel caricamento'}}
+async function openPlayer(id){CUR=id;try{const p=await get('player',id);if(CUR!==id)return;if(!p)return void($('pcard').innerHTML='');
+ $('pcard').innerHTML=`<h2>Scheda</h2><div class="box"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:18px">${esc(p.nickname)}</b><button class="b2" data-a="close">Chiudi</button></div>
+ <div class="s">Zona completata ${p.zone} · Potere ${fmt(p.power)} · Creature ${fmt(p.creatures)} · Torre ${fmt(p.tower)}<br>Astri ${p.astri==null?'?':fmt(p.astri)} · Oro ${p.gold==null?'?':fmt(p.gold)} (dati di ${ago(p.tele_at)})<br>Iscritto il ${when(p.created_at)} · Salvato ${ago(p.save_at)}<br>${p.app===true||p.app==='true'?'App installata':'Da browser'} · Versione ${esc(p.ver||'?')} · Email collegata: ${p.login?'sì':'no'} · Notifiche: ${p.push?'sì':'no'}${p.flags?` · <b>${p.flags} controlli aperti</b>`:''}</div>
+ <div class="sec">Aiuto</div><div class="row"><button class="b2" data-a="gift">Regala creatura</button><button class="b2" data-a="push" ${p.push?'':'disabled'}>Manda notifica</button></div>
+ ${p.gifts.map(g=>`<div class="li">🎁 ${esc(SPN[g.species]||g.species)} · <span class="s">${g.done?'consegnato '+when(g.done):'in attesa'}</span> ${g.done?'':`<button class="b2" data-a="gcancel" data-id="${g.id}">Annulla</button>`}</div>`).join('')}
+ <div class="sec">Moderazione</div>${p.muted_until?`<div class="s">Silenziato fino al ${when(p.muted_until)}</div>`:''}<div class="row">${p.muted_until?'<button class="b2" data-a="mute" data-h="0">Togli silenzio</button>':'<button class="b2" data-a="mute" data-h="1">Silenzia 1 h</button><button class="b2" data-a="mute" data-h="24">24 h</button><button class="b2" data-a="mute" data-h="168">7 giorni</button>'}<button class="b2" data-a="${p.hidden?'show':'hide'}">${p.hidden?'Mostra in classifica':'Nascondi da classifica'}</button></div>
+ <div class="sec">Copie della partita</div>${p.backups.map(b=>`<div class="li">${when(b.at)} · <span class="s">zona ${b.zone} · potere ${fmt(b.power)}</span></div>`).join('')||'<div class="s">Nessuna</div>'}<div class="note">Il tasto per tornare a una copia arriva con la fase 2.</div>
+ <div class="sec">Ultimi messaggi</div>${p.chat.map(c=>`<div class="li" style="${c.hidden?'opacity:.5':''}"><span class="s">${when(c.at)}</span> ${esc(c.body)} <button class="b2" style="padding:3px 8px" data-a="${c.hidden?'msg_ok':'msg_del'}" data-id="${c.id}">${c.hidden?'Ripristina':'Elimina'}</button></div>`).join('')||'<div class="s">Nessuno</div>'}</div>`;
+ $('pcard').dataset.n=p.nickname}catch(e){say('Errore nel caricamento della scheda')}}
+$('pcard').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=CUR,n=esc($('pcard').dataset.n);let r=null;
+ if(a==='close'){CUR=null;$('pcard').innerHTML='';return}
+ if(a==='mute')r=await act('mute',{player:id,hours:+b.dataset.h});
+ else if(a==='show')r=await act('show',{player:id});
+ else if(a==='hide'){if(await ask(`Nascondere <b>${n}</b> dalle classifiche?`))r=await act('hide',{player:id})}
+ else if(a==='gcancel')r=await act('gift_cancel',{id:+b.dataset.id});
+ else if(a==='msg_del'||a==='msg_ok')r=await act(a,{id:+b.dataset.id});
+ else if(a==='gift'){const o=await ask(`Quale creatura regali a <b>${n}</b>?<select class="in" name="sp" style="margin-top:8px">${Object.keys(RAR).map(k=>`<optgroup label="${RAR[k]}">${SPC.filter(x=>x[2]===k).map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join('')}</optgroup>`).join('')}</select><div class="note">Arriva mentre il giocatore è fuori dal gioco. Se ce l'ha già, il regalo resta in attesa e puoi annullarlo.</div>`,true,'Regala');if(o)r=await act('gift',{player:id,species:o.sp},true)}
+ else if(a==='push'){const o=await ask(`Notifica a <b>${n}</b><textarea class="in" name="en" rows="2" maxlength="200" style="margin-top:8px" placeholder="Inglese"></textarea><textarea class="in" name="it" rows="2" maxlength="200" style="margin-top:6px" placeholder="Italiano"></textarea>`,true,'Manda');if(o)r=await act('say_push',{player:id,en:o.en,it:o.it},true)}
+ if(r){say('Fatto');if(CUR===id)openPlayer(id);loadPlayers()}};
+$('plist').onclick=e=>{const b=e.target.closest('[data-pl]');if(b){openPlayer(b.dataset.pl);scrollTo(0,0)}};
+let qt=0;$('pq').oninput=()=>{clearTimeout(qt);qt=setTimeout(loadPlayers,300)};
+$('flglist').addEventListener('click',e=>{const f=e.target.closest('[data-find]');if(f){$('pq').value=f.dataset.find;loadPlayers();scrollTo(0,0)}});
+const SW={chat:['Chat','Spenta: nessuno può scrivere, i messaggi restano visibili'],reg:['Nuove registrazioni','Spente: chi prova a creare un account vede un errore di collegamento'],event:['Evento della domenica','Spento: niente Krampus né avvisi, la data mostrata slitta di una settimana'],discord:['Messaggi automatici su Discord','Spenti: niente drop, catture ed evento']};
+async function loadState(){try{ST=await get('state');
+ $('sws').innerHTML=Object.keys(SW).map(k=>`<div class="sw"><div>${SW[k][0]}<div class="s">${SW[k][1]}</div></div><button class="tg ${ST.sw[k]?'y':''}" role="switch" aria-checked="${!!ST.sw[k]}" aria-label="${SW[k][0]}" data-sw="${k}"></button></div>`).join('');
+ $('spush').textContent=`Manda notifica (${fmt(ST.push_players)} giocatori)`;$('pold').hidden=!ST.pin;$('pinst').innerHTML=ST.pin?'PIN attivo. Per cambiarlo scrivi quello attuale e quello nuovo.':'<b style="color:#ff8a7a">Nessun PIN: sceglilo adesso</b>, senza PIN i tasti protetti non funzionano.';
+ $('bks').textContent=`Una copia al giorno, alle 4 di notte, delle partite cambiate. Restano 14 giorni. Ultima: ${ST.bk_last?when(ST.bk_last):'mai'} · ${fmt(ST.bk_players)} giocatori · ${ST.bk_mb} MB`}catch(e){}}
+$('sws').onclick=async e=>{const b=e.target.closest('[data-sw]');if(!b)return;const k=b.dataset.sw,on=!ST.sw[k];if(await ask(`${on?'Accendere':'Spegnere'} <b>${SW[k][0]}</b> per tutti?`,true)&&await act('switch',{name:k,on},true))say(on?'Acceso':'Spento');loadState()};
+document.querySelectorAll('[data-say]').forEach(b=>b.onclick=async()=>{const en=$('sen').value.trim(),it=$('sit').value.trim();if(!en||!it)return say('Scrivi il testo in inglese e in italiano');
+ if(!await ask(`${b.dataset.say==='say_chat'?'Scrivere nella chat di tutti':'Mandare la notifica a '+fmt(ST.push_players)+' giocatori'}?<div class="s" style="margin-top:6px">${esc(en)}<br>${esc(it)}</div>`,true,'Invia'))return;
+ b.disabled=true;const r=await act(b.dataset.say,{en,it},true);b.disabled=false;if(r){$('sen').value=$('sit').value='';say('Inviato');loadChat()}});
+async function loadReps(){try{const L=await get('reports');$('reps').innerHTML=L.map(x=>`<div class="li"><b>${esc(x.nickname)}</b> <span class="s">${when(x.created_at)} · ${x.n} segnalazion${x.n===1?'e':'i'}${x.reasons?' · '+esc(x.reasons):''}${x.hidden?' · già nascosto':''}</span><br>${esc(x.body)}<div class="row"><button class="b2" data-r="msg_del" data-id="${x.id}">Elimina</button><button class="b2" data-r="msg_ok" data-id="${x.id}">Va bene</button><button class="b2" data-r="mute" data-p="${x.player_id}">Silenzia 24 h</button></div></div>`).join('')||'<span class="s">Nessun messaggio segnalato</span>'}catch(e){}}
+$('reps').onclick=async e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=b.dataset.r;if(await act(r,r==='mute'?{player:b.dataset.p,hours:24}:{id:+b.dataset.id}))say('Fatto');loadReps();loadChat()};
+const OPN={mute:'Silenzio chat',hide:'Nascosto da classifica',show:'Mostrato in classifica',gift:'Regalo',gift_cancel:'Regalo annullato',flag_ok:'Controllo visto',flag_del:'Controllo eliminato',msg_del:'Messaggio eliminato',msg_ok:'Messaggio approvato',switch:'Interruttore',say_chat:'Avviso in chat',say_push:'Notifica',pin_new:'PIN creato',pin_change:'PIN cambiato',pin_locked:'PIN bloccato per troppi errori'};
+const ldet=x=>{const d=x.detail||{};return x.op==='mute'?(+d.hours?d.hours+' h':'tolto'):x.op==='gift'?(SPN[d.species]||d.species):x.op==='switch'?(d.on?'acceso':'spento'):x.op==='flag_del'?(FK[d.kind]||d.kind||''):d.body||d.it||''};
+async function loadLog(){try{const L=await get('log');$('log').innerHTML=L.map(x=>`<div class="li"><span class="s">${when(x.at)}</span> <b>${OPN[x.op]||esc(x.op)}</b> ${esc(x.op==='switch'?(SW[x.target]||[x.target])[0]:x.target||'')} <span class="s">${esc(ldet(x))}</span></div>`).join('')||'<span class="s">Ancora nessuna azione</span>'}catch(e){}}
+$('psave').onclick=async()=>{const n=$('pnew').value;if(!/^[0-9]{6,12}$/.test(n))return say('Il PIN deve avere da 6 a 12 cifre');try{const r=await post(RPC+'dj_admin_pin_set',{p_key:AK,p_old:$('pold').value,p_new:n});if(!r.ok)throw 0;const c=await r.json();if(c==='ok'){PIN='';$('pold').value=$('pnew').value='';say('PIN salvato')}else say(ERR['pin_'+c]||'Non riuscito')}catch(e){say('Collegamento non riuscito: riprova')}loadState();loadLog()};
+function tabLoad(){if(!AK)return;if(TAB==='gioc')loadPlayers();else if(TAB==='gioco'){loadState();loadReps()}else if(TAB==='reg'){loadState();loadLog()}}
+$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;TAB=b.dataset.tab;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));['dati','gioc','gioco','reg'].forEach(t=>$('t-'+t).hidden=t!==TAB);tabLoad();if(TAB==='gioco'){const c=$('chatlist');c.scrollTop=c.scrollHeight}scrollTo(0,0)};
+$('tabs').hidden=!AK;
 load();loadAdm();loadFlags();loadChat();setInterval(()=>{load();loadAdm();loadFlags()},60000);setInterval(loadChat,30000);
 </script>
 </body></html>
