@@ -21,7 +21,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 .err{color:#ff8a7a}.btn{background:var(--acc);color:#1b1008;border:0;border-radius:8px;padding:9px 14px;font-weight:600;font-size:14px;cursor:pointer}.btn:disabled{opacity:.5}.note{color:var(--mut);font-size:12px;margin-top:8px}
 .arcano{color:#c77dff}.eterno{color:#ffcf4a}.segreto{color:#ff5a5a}
 .tabs{display:flex;gap:6px;margin:0 0 14px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}.tabs button{flex:1;padding:10px 2px;border-radius:9px;background:var(--card);border:1px solid var(--line);font:600 13px system-ui,sans-serif;color:var(--mut);cursor:pointer}.tabs .on{background:var(--acc);color:#1b1008}
-[hidden]{display:none!important}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.b2{background:#2a2638;color:var(--tx);border:1px solid #453e5c;border-radius:8px;padding:9px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}.b2:disabled{opacity:.5}.red{background:#4a1f22;border-color:#8a3a3a;color:#ffb3a8}
+[hidden]{display:none!important}.b2.on{background:var(--acc);color:#1b1008;border-color:var(--acc)}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.b2{background:#2a2638;color:var(--tx);border:1px solid #453e5c;border-radius:8px;padding:9px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}.b2:disabled{opacity:.5}.red{background:#4a1f22;border-color:#8a3a3a;color:#ffb3a8}
 .in{width:100%;background:#15131f;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--tx);font:15px system-ui,sans-serif}.row .in{flex:1;width:auto;min-width:120px}.s{color:var(--mut);font-size:12.5px}.sec{font-size:12px;color:var(--mut);margin-top:14px;font-weight:600;text-transform:uppercase}
 .li{padding:8px 0;border-top:1px solid var(--line);font-size:14px}.li:first-child{border-top:0}.pl{display:flex;justify-content:space-between;gap:8px;cursor:pointer;width:100%;background:none;border:0;border-top:1px solid var(--line);color:var(--tx);text-align:left;font:14px/1.4 system-ui,sans-serif;padding:9px 0}
 .sw{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.sw:first-child{border-top:0}.sw>div{flex:1}.tg{width:46px;height:26px;border-radius:13px;background:#4a4360;border:0;position:relative;cursor:pointer;flex:none}.tg:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:10px;background:#bbb}.tg.y{background:var(--ok)}.tg.y:after{left:23px;background:#fff}
@@ -55,8 +55,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 </section>
 <section id="t-gioc" hidden>
 <h2>Cerca giocatore</h2><input class="in" id="pq" placeholder="Nome, o parte del nome" autocomplete="off" autocapitalize="off" spellcheck="false">
+<div class="row"><button class="b2 on" data-pf="">Tutti</button><button class="b2" data-pf="old:">Non aggiornati</button></div>
 <div id="pcard"></div>
-<h2 id="plh">Visti di recente</h2><div class="box" id="plist"></div>
+<h2 id="plh">Visti di recente</h2><div class="box" id="plist"></div><div class="note">La versione è quella dell'ultima volta che il gioco ha inviato i dati: chi si è appena aggiornato può risultare indietro per qualche minuto.</div>
 <div id="flg" hidden>
  <h2>Controlli di sicurezza</h2>
  <div class="box"><div id="flghead" style="font-size:14px;margin-bottom:8px"></div><div id="flglist" style="font-size:13px"></div></div>
@@ -216,9 +217,10 @@ const G2=new Set(['maint','ban','unban','rename','load','reset','give','species'
 async function act(op,args,pin){try{const r=await post(RPC+(G2.has(op)?'dj_admin_game':'dj_admin_do'),{p_key:AK,p_op:op,p_args:args,p_pin:pin?PIN:null});if(!r.ok)throw 0;const j=await r.json();
  if(j.err){if(/^pin_/.test(j.err))PIN='';say(ERR[j.err]||'Non riuscito');return null}return j}catch(e){say('Collegamento non riuscito: riprova');return null}}
 const ago=t=>{if(!t)return 'mai';const m=(Date.now()-new Date(t))/6e4;return m<2?'adesso':m<60?Math.round(m)+' min fa':m<1440?Math.round(m/60)+' h fa':Math.round(m/1440)+' g fa'};
-let pseq=0;
-async function loadPlayers(){const s=++pseq,q=$('pq').value.trim();try{const L=await get('players',q);if(s!==pseq)return;$('plh').textContent=q?'Risultati':'Visti di recente';
- $('plist').innerHTML=L.map(x=>`<button class="pl" data-pl="${x.id}"><span><b>${esc(x.nickname)}</b>${x.muted?' · silenziato':''}${x.hidden?' · nascosto':''}${x.banned?' · bloccato':''}<br><span class="s">Zona ${x.zone} · Potere ${fmt(x.power)}</span></span><span class="s">${ago(x.seen)}</span></button>`).join('')||'<span class="s">Nessun giocatore trovato</span>'}catch(e){if(s===pseq)$('plist').textContent='Errore nel caricamento'}}
+let pseq=0,PF='';
+document.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{PF=b.dataset.pf;document.querySelectorAll('[data-pf]').forEach(x=>x.classList.toggle('on',x===b));loadPlayers()});
+async function loadPlayers(){const s=++pseq,q=$('pq').value.trim();try{const L=await get('players',PF+q);if(s!==pseq)return;$('plh').textContent=PF?`Non aggiornati (${L.length})`:q?'Risultati':'Visti di recente';
+ $('plist').innerHTML=L.map(x=>`<button class="pl" data-pl="${x.id}"><span><b>${esc(x.nickname)}</b>${x.muted?' · silenziato':''}${x.hidden?' · nascosto':''}${x.banned?' · bloccato':''}<br><span class="s">Zona ${x.zone} · Potere ${fmt(x.power)}<br>Versione ${esc(x.ver||'sconosciuta')} ${x.old?'<b style="color:#ffb35a">· da aggiornare</b>':'<b style="color:var(--ok)">· ultima</b>'}</span></span><span class="s">${ago(x.seen)}</span></button>`).join('')||'<span class="s">Nessun giocatore trovato</span>'}catch(e){if(s===pseq)$('plist').textContent='Errore nel caricamento'}}
 async function openPlayer(id){CUR=id;try{const p=await get('player',id);if(CUR!==id)return;if(!p)return void($('pcard').innerHTML='');
  $('pcard').innerHTML=`<h2>Scheda</h2><div class="box"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:18px">${esc(p.nickname)}</b><button class="b2" data-a="close">Chiudi</button></div>
  <div class="s">Zona completata ${p.zone} · Potere ${fmt(p.power)} · Creature ${fmt(p.creatures)} · Torre ${fmt(p.tower)}<br>Astri ${p.astri==null?'?':fmt(p.astri)} · Oro ${p.gold==null?'?':fmt(p.gold)} (dati di ${ago(p.tele_at)})<br>Iscritto il ${when(p.created_at)} · Salvato ${ago(p.save_at)}<br>${p.app===true||p.app==='true'?'App installata':'Da browser'} · Versione ${esc(p.ver||'?')} · Email collegata: ${p.login?'sì':'no'} · Notifiche: ${p.push?'sì':'no'}${p.flags?` · <b>${p.flags} controlli aperti</b>`:''}</div>
