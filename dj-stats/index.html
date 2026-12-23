@@ -159,7 +159,7 @@ async function loadChat(){
  try{
   const r=await fetch('https://nvfpiwrienohvavvceqi.supabase.co/rest/v1/it_chat?select=id,nickname,body,created_at&order=id.desc&limit=60',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
   if(!r.ok)return;
-  const m=(await r.json()).reverse();for(const x of m)if(typeof x.body==='string'&&x.body.startsWith('§cap|')){const[,sp,kd,k]=x.body.split('|');x.body=`🏆 ha soggiogato ${kd==='secret'?'il boss segreto':kd==='portal'?'il guardiano del portale':'il boss'} ${CAPN[sp]||sp}`+(kd==='secret'?'':` (${k} ${kd==='portal'?'tentativi':'uccisioni'})`)}else if(typeof x.body==='string'&&x.body.startsWith('§evt|')){const c=x.body.split('|');x.body=c[1]==='warn'?`🔔 avviso evento (${c[2]} min prima)`:c[1]==='start'?'🔥 è arrivato Krampus':'🔔 fine evento'}lastMsgs=m;const box=document.getElementById('chatlist');const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;
+  const m=(await r.json()).reverse();for(const x of m)if(typeof x.body==='string'&&x.body.startsWith('§cap|')){const[,sp,kd,k]=x.body.split('|');x.body=`🏆 ha soggiogato ${kd==='secret'?'il boss segreto':kd==='portal'?'il guardiano del portale':'il boss'} ${CAPN[sp]||sp}`+(kd==='secret'?'':` (${k} ${kd==='portal'?'tentativi':'uccisioni'})`)}else if(typeof x.body==='string'&&x.body.startsWith('§evt|')){const c=x.body.split('|');x.body=c[1]==='warn'?`🔔 avviso evento (${c[2]} min prima)`:c[1]==='start'?'🔥 è arrivato Krampus':'🔔 fine evento'}lastMsgs=m.slice();for(const i in CDEL)if(m.some(x=>x.id==i))delete CDEL[i];if(m.length)m.push(...Object.values(CDEL).filter(x=>x.id>m[0].id));m.sort((a,b)=>a.id-b.id);SHOWN=m;const box=document.getElementById('chatlist');const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;
   document.getElementById('chatsec').hidden=false;
   const b=document.getElementById('trbtn');b.hidden=!hasAPI||trOn;
   const rows=[];
@@ -168,14 +168,16 @@ async function loadChat(){
    let extra='';
    if(t&&t.t&&t.t!==x.body)extra=`<div style="color:#cfe8ff;margin-top:2px">${esc(t.t)}</div><div style="color:var(--mut);font-size:11px">Tradotto dal ${LN[t.l]||t.l}</div>`;
    else if(!(t&&t.l==='it'))extra=`<a href="${gt(x.body)}" target="_blank" rel="noopener" style="color:var(--mut);font-size:11px">Traduci</a>`;
-   rows.push(`<div style="padding:5px 0;border-bottom:1px solid var(--line)"><span style="color:var(--mut);font-size:12px">${when(x.created_at)}</span> <b style="color:var(--acc)">${esc(x.nickname)}</b> ${esc(x.body)}${extra}</div>`);
+   rows.push(`<div style="padding:5px 0;border-bottom:1px solid var(--line)${CDEL[x.id]?';opacity:.5':''}"><span style="color:var(--mut);font-size:12px">${when(x.created_at)}</span> <b style="color:var(--acc)">${esc(x.nickname)}</b> ${esc(x.body)}${extra} <button class="b2" style="padding:2px 8px;font-size:11px" data-cm="${CDEL[x.id]?'msg_ok':'msg_del'}" data-id="${x.id}">${CDEL[x.id]?'Ripristina':'Elimina'}</button></div>`);
   }
   box.innerHTML=rows.length?rows.join(''):'<div style="color:var(--mut)">Nessun messaggio</div>';
   if(atEnd)box.scrollTop=box.scrollHeight;
-  document.getElementById('chatnote').textContent='Ultimi '+m.length+' messaggi · si aggiorna ogni 30 secondi';
+  document.getElementById('chatnote').textContent='Ultimi '+m.length+' messaggi · si aggiorna ogni 30 secondi · quelli eliminati si possono ripristinare qui o dal Registro';
  }catch(e){}
 }
-let lastMsgs=[];
+let lastMsgs=[],SHOWN=[];const CDEL={}; // messaggi eliminati da qui: restano in grigio, ripristinabili, finché la pagina è aperta
+document.getElementById('chatlist').onclick=async e=>{const b=e.target.closest('[data-cm]');if(!b)return;b.disabled=true;const id=+b.dataset.id,op=b.dataset.cm,x=SHOWN.find(y=>y.id===id),r=await act(op,{id});b.disabled=false;if(!r)return;
+ if(op==='msg_del'){if(x)CDEL[id]=x}else delete CDEL[id];say(op==='msg_del'?'Messaggio eliminato dalla chat':'Messaggio ripristinato');await loadChat();loadLog();loadReps()};
 document.getElementById('trall').onclick=()=>{
  // tutta la chat in un'unica pagina di Google Traduttore (dal più vecchio al più nuovo, fino a circa 4500 caratteri)
  const lines=lastMsgs.map(x=>`${new Date(x.created_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})} ${x.nickname}: ${x.body}`);
