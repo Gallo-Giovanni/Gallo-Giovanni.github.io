@@ -26,6 +26,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 .li{padding:8px 0;border-top:1px solid var(--line);font-size:14px}.li:first-child{border-top:0}.pl:first-child{border-top:0!important}.pl{display:flex;justify-content:space-between;gap:8px;cursor:pointer;width:100%;background:none;border:0;border-top:1px solid var(--line);color:var(--tx);text-align:left;font:14px/1.4 system-ui,sans-serif;padding:9px 0}
 .sw{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.sw:first-child{border-top:0}.sw>div{flex:1}.tg{width:46px;height:26px;border-radius:13px;background:#4a4360;border:0;position:relative;cursor:pointer;flex:none}.tg:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:10px;background:#bbb}.tg.y{background:var(--ok)}.tg.y:after{left:23px;background:#fff}
 #dlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}#dlg .box{width:100%;max-width:420px;max-height:92vh;overflow-y:auto}#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#ece8f5;color:#14121c;border-radius:10px;padding:10px 16px;font-weight:600;font-size:14px;z-index:30;max-width:92vw}
+.pill{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}.pill.r{background:#4a1f22;color:#ffb3a8}.pill.g{background:#1d3b2a;color:#8fe0ab}.pill.y{background:#46391a;color:#ffd77a}
+.fc{border-top:1px solid var(--line);padding:12px 0}.fh{display:flex;justify-content:space-between;align-items:center;gap:8px}.fh b{font-size:16px;overflow-wrap:anywhere}.q{color:var(--mut);font-size:12px;font-weight:600;margin-top:9px;text-transform:uppercase}.lk{background:none;border:0;color:var(--acc);font:600 13px system-ui,sans-serif;padding:8px 0 4px;cursor:pointer}
 </style>
 </head>
 <body><main>
@@ -61,7 +63,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 <h2 id="plh">Visti di recente</h2><div class="box" id="plist"></div><div class="note">La versione è quella dell'ultima volta che il gioco ha inviato i dati: chi si è appena aggiornato può risultare indietro per qualche minuto.</div>
 <div id="flg" hidden>
  <h2>Controlli di sicurezza</h2>
- <div class="box"><div id="flghead" style="font-size:14px;margin-bottom:8px"></div><div id="flglist" style="font-size:13px"></div></div>
+ <div class="box"><div id="flghead" style="font-size:14px;margin-bottom:8px"></div><div id="flglist" style="font-size:14px"></div></div>
+ <details id="flgauto" hidden><summary><h2 id="flgah" style="display:inline-block"></h2></summary><div class="box" id="flgal"></div><div class="note">Restano qui 14 giorni. Non devi fare niente: se non sei d'accordo, premi Riapri.</div></details>
 </div>
 </section>
 <section id="t-gioco" hidden>
@@ -186,22 +189,49 @@ document.getElementById('trall').onclick=()=>{
 };
 document.getElementById('trbtn').onclick=async()=>{trOn=true;try{localStorage.setItem('dj_tr_on','1')}catch(e){}document.getElementById('trbtn').hidden=true;loadChat()};
 
-// 19/12/2026: segnalazioni dei controlli anti-trucchi (salti di zona/potere, orologio, salvataggio modificato, record troppo veloci)
-const FLGURL='https://nvfpiwrienohvavvceqi.supabase.co/rest/v1/rpc/dj_admin_flags',MODURL='https://nvfpiwrienohvavvceqi.supabase.co/rest/v1/rpc/dj_admin_moderate';
-const FK={zone_jump:'Salto di zone',power_jump:'Salto di potere',clock:'Tempo di gioco impossibile',tamper:'Salvataggio modificato a mano',fast_zone:'Record troppo veloce',tower_jump:'Salto di piani nella Torre',event_dmg:'Danno a Krampus troppo alto',power_high:'Potere molto sopra gli altri'};
-const fdet=(k,d)=>{d=d||{};return k==='zone_jump'?`zona ${d.from} → ${d.to} in ${d.min} min`:k==='power_jump'?`potere ${fmt(d.from)} → ${fmt(d.to)} in meno di un'ora`:k==='clock'?`${d.clock_h} h di gioco su ${d.real_h} h dalla registrazione`:k==='tamper'?`salvataggio sul telefono diverso dall'ultimo scritto dal gioco (${d.n} volte). Con una sola volta può essere anche una versione vecchia del gioco rimasta aperta`:k==='fast_zone'?`zona ${d.zone} in ${Math.round(d.secs)} s (mediana ${d.median} s)`:k==='tower_jump'?`piano ${d.from} → ${d.to}`:k==='power_high'?`potere ${fmt(d.power)} in zona ${d.zone}, gli altri intorno a ${fmt(d.median)}`:k==='event_dmg'?`${fmt(d.dmg)} danni con potere ${fmt(d.power)}`:JSON.stringify(d)};
-const esch=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// 26/12/2026: controlli in parole semplici. Una scheda per giocatore: cosa è successo, perché è sospetta, cosa fare. Regole in supabase/2026-12-26_controlli.sql
+const RPF='https://nvfpiwrienohvavvceqi.supabase.co/rest/v1/rpc/';
+const FK={zone_jump:'Salto di zone',power_jump:'Potere salito di colpo',clock:'Troppe ore di gioco',tamper:'Partita diversa dal previsto',fast_zone:'Record troppo veloce',tower_jump:'Salto di piani nella Torre',event_dmg:'Danno al mostro della domenica troppo alto',power_high:'Potere sopra gli altri',gold_high:'Troppo oro',astri_high:'Troppi Astri'};
+const big=n=>{n=+n||0;const f=(v,u)=>v.toLocaleString('it-IT',{maximumFractionDigits:v<10?1:0})+u;return n>=1e9?f(n/1e9,n>=1.95e9||n<1e9?' miliardi':' miliardo'):n>=1e6?f(n/1e6,' milioni'):fmt(Math.round(n))};
+const zn=z=>z>100?'zona infernale '+(z-100):'zona '+z;
+const FT={
+ zone_jump:d=>[`In ${+d.min>1?d.min+' minuti':'un minuto'} è passato dalla zona ${d.from} alla zona ${d.to}.`,'Giocando si conquista una zona alla volta.'],
+ power_jump:d=>[`Il suo Potere è passato da ${big(d.from)} a ${big(d.to)} tra un salvataggio e l'altro.`,d.best?`Il massimo che aveva mai raggiunto era ${big(d.best)}.`:'È un aumento troppo grande in così poco tempo.'],
+ clock:d=>[`La sua partita segna ${fmt(d.clock_h)} ore, ma si è iscritto ${fmt(d.real_h)} ore fa.`,'Di solito vuol dire che è stato spostato l\'orologio o cambiata la partita.'],
+ fast_zone:d=>[`Ha finito la ${zn(+d.zone)} in ${Math.round(d.secs)} secondi.`,`Di solito ce ne vogliono circa ${d.median} secondi.`],
+ tower_jump:d=>[`Nella Torre è passato dal piano ${d.from} al piano ${d.to} in meno di un'ora.`,'Sono troppi piani in così poco tempo.'],
+ event_dmg:d=>[`Ha fatto ${big(d.dmg)} danni al mostro della domenica con ${big(d.power)} di Potere.`,'È molto più di quanto si riesce a fare con quel Potere.'],
+ power_high:d=>[`In zona ${d.zone} ha ${big(d.power)} di Potere.`,`Gli altri nella sua zona ne hanno circa ${big(d.median)}, e supera anche chi è più avanti.`],
+ gold_high:d=>[`Ha ${big(d.gold)} di oro in zona ${d.zone}.`,`In ${fmt(d.h)} ore dall'iscrizione anche il più veloce non supererebbe ${big(d.max)}.`],
+ astri_high:d=>[`Ha ${fmt(d.astri)} Astri.`,`Dall'iscrizione, contando i tuoi regali, ne potrebbe avere al massimo circa ${fmt(d.max)}.`],
+ tamper:()=>['La partita sul telefono è diversa dall\'ultima scritta dal gioco.','Da sola non vuol dire niente: può essere una copia vecchia del gioco.']};
+const ftx=x=>{try{return (FT[x.kind]||(()=>[FK[x.kind]||x.kind,'']))(x.detail||{}).map(esc)}catch(e){return [esc(FK[x.kind]||x.kind),'']}};
 async function loadFlags(){
  if(!AK)return;
  try{
-  const r=await post(FLGURL,{p_key:AK});if(!r.ok)return;
-  const L=(await r.json()).filter(x=>!x.reviewed),open=L;
-  document.getElementById('flg').hidden=false;
-  document.getElementById('flghead').innerHTML=open.length?`<b>${open.length}</b> segnalazioni da guardare`:'Nessuna segnalazione da guardare';
-  document.getElementById('flglist').innerHTML=L.slice(0,60).map(x=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);${x.reviewed?'opacity:.5':''}"><div style="flex:1"><b data-find="${esch(x.nickname)}" style="cursor:pointer;text-decoration:underline">${esch(x.nickname)}</b> · ${FK[x.kind]||x.kind}${x.hidden?' · <i>nascosto</i>':''}${x.banned?' · <i>bannato</i>':''}<br><span style="opacity:.75">${fdet(x.kind,x.detail)} · ${new Date(x.created_at).toLocaleString('it-IT')}</span></div>${x.reviewed?'':`<button class="btn" data-mod="ok" data-n="${esch(x.nickname)}">Ok</button>`}<button class="btn" data-del="${x.id}" title="Toglie questa segnalazione dalla lista">Togli</button></div>`).join('');
+  const r=await post(RPF+'dj_admin_flags',{p_key:AK});if(!r.ok)return;
+  const A=await r.json(),P={},G=A.filter(x=>x.auto);
+  A.filter(x=>!x.reviewed).forEach(x=>(P[x.player_id||x.nickname]=P[x.player_id||x.nickname]||[]).push(x));
+  const L=Object.values(P).map(f=>({f,p:f[0],red:f.some(x=>x.lv==='red'),tam:f.some(x=>x.tam)})).sort((a,b)=>b.red-a.red);
+  $('flg').hidden=false;
+  $('flghead').innerHTML=L.length?`<b>${L.length}</b> giocator${L.length>1?'i':'e'} da guardare`:'<span class="pill g">Niente da guardare</span><div style="margin-top:8px">Nessuna segnalazione ha bisogno di te.</div>';
+  $('flglist').innerHTML=L.map(({f,p,red,tam})=>{const T=f.map(ftx),hid=f.some(x=>x.hidden),n=esc(p.nickname),id=esc(p.player_id);
+   const why=T.map(t=>t[1]).concat(tam?['In più, la partita sul telefono risulta modificata.']:[]).filter(Boolean).join('<br>');
+   const one=!red?'<br>È un indizio solo: non basta per dire che ha barato.':'';
+   const todo=hid?'È già fuori dalla classifica. Se cambi idea puoi rimetterlo.':red?'Toglilo dalla classifica: continua a giocare e puoi rimetterlo quando vuoi. Se vuoi essere sicuro, prima apri la scheda.':'Per ora niente. Se arriva un secondo indizio diventa rossa da sola.';
+   return `<div class="fc"><div class="fh"><b>${n}</b><span class="pill ${red?'r':'y'}">${red?'Molto sospetta':"Da tenere d'occhio"}</span></div><div class="s">${when(p.last_at||p.created_at)}${p.banned?' · account bloccato':''}</div><div class="q">Cosa è successo</div>${T.map(t=>t[0]).join('<br>')}<div class="q">Perché è sospetta</div>${why}${one}<div class="q">Cosa puoi fare</div>${todo}<div class="row">${hid?`<button class="b2" data-fa="show" data-id="${id}">Rimetti in classifica</button>`:`<button class="${red?'btn':'b2'}" data-fa="hide" data-id="${id}" data-n="${n}">Togli dalla classifica</button>`}<button class="b2" data-fa="open" data-id="${id}">Apri la scheda</button><button class="b2" data-fa="ok" data-n="${n}">È tutto a posto</button></div></div>`}).join('');
+  $('flgauto').hidden=!G.length;
+  $('flgah').textContent=`Falsi allarmi chiusi da soli (${G.length})`;
+  $('flgal').innerHTML=G.map(x=>`<div class="li"><b>${esc(x.nickname)}</b> <span class="s">· ${FK[x.kind]||esc(x.kind)} · ${when(x.created_at)}</span><div class="s">${esc(x.note||'')}</div><button class="lk" data-fa="reopen" data-id="${x.id}">Riapri</button></div>`).join('');
  }catch(e){}
 }
-document.getElementById('flglist').onclick=async e=>{const d=e.target.closest('[data-del]');if(d){try{await post('https://nvfpiwrienohvavvceqi.supabase.co/rest/v1/rpc/dj_admin_flag_del',{p_key:AK,p_id:+d.dataset.del})}catch(x){}return loadFlags()}const b=e.target.closest('[data-mod]');if(!b)return;const a=b.dataset.mod;if(a==='hide'&&!confirm('Nascondere '+b.dataset.n+' dalle classifiche?'))return;try{await post(MODURL,{p_key:AK,p_nick:b.dataset.n,p_action:a})}catch(e){}loadFlags()};
+document.getElementById('flg').onclick=async e=>{const b=e.target.closest('[data-fa]');if(!b)return;const a=b.dataset.fa,id=b.dataset.id;
+ if(a==='open'){openPlayer(id);return scrollTo(0,0)}
+ if(a==='hide'&&!await ask(`Togliere <b>${esc(b.dataset.n)}</b> dalla classifica? Continua a giocare e puoi rimetterlo quando vuoi.`))return;
+ b.disabled=true;let k=false;
+ try{if(a==='hide'||a==='show')k=!!await act(a,{player:id});
+  else{const r=await post(RPF+(a==='ok'?'dj_admin_moderate':'dj_admin_flag_open'),a==='ok'?{p_key:AK,p_nick:b.dataset.n,p_action:'ok'}:{p_key:AK,p_id:+id});k=r.ok&&await r.json()==='ok';if(!k)say('Non riuscito')}}catch(x){say('Non riuscito')}
+ b.disabled=false;if(k)say('Fatto. Si annulla dal Registro');loadFlags()};
 
 // ===== 23/12/2026: schede Giocatori, Gioco, Registro (funzioni dj_admin_get / dj_admin_do / dj_admin_pin_set) =====
 const $=i=>document.getElementById(i),RPC='https://nvfpiwrienohvavvceqi.supabase.co/rest/v1/rpc/';
@@ -278,7 +308,6 @@ $('pcard').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;i
  if(r){say('Fatto');if(CUR===id)openPlayer(id);loadPlayers()}};
 $('plist').onclick=$('pme').onclick=e=>{const b=e.target.closest('[data-pl]');if(b){openPlayer(b.dataset.pl);scrollTo(0,0)}};
 let qt=0;$('pq').oninput=()=>{clearTimeout(qt);qt=setTimeout(loadPlayers,300)};
-$('flglist').addEventListener('click',e=>{const f=e.target.closest('[data-find]');if(f){$('pq').value=f.dataset.find;loadPlayers();scrollTo(0,0)}});
 const SW={chat:['Chat','Spenta: nessuno può scrivere, i messaggi restano visibili'],reg:['Nuove registrazioni','Spente: chi prova a creare un account legge che le iscrizioni sono chiuse'],event:['Evento della domenica','Spento: niente Krampus né avvisi, la data mostrata slitta di una settimana'],discord:['Messaggi automatici su Discord','Spenti: niente drop, catture ed evento']};
 const CMD={load:'Ritorno a una copia',reset:'Azzera partita',give:'Oro o Astri',species:'Creatura',take:'Creatura ripresa',msg:'Messaggio'};
 $('mbtn').onclick=async()=>{const on=!ST.maint.on;if(on)try{localStorage.setItem('dj_allow',$('mall').value.trim())}catch(e){}
@@ -299,8 +328,8 @@ document.querySelectorAll('[data-say]').forEach(b=>b.onclick=async()=>{const f=$
  b.disabled=true;const r=await act(b.dataset.say,chat?{it:o.it}:o,true);b.disabled=false;if(r){$('mform').innerHTML=mForm();say(b.dataset.say==='say_push'?'Parte tra 2 minuti: puoi annullarla dal Registro':'Inviato. La notifica parte tra 2 minuti: puoi annullare dal Registro');loadChat()}});
 async function loadReps(){try{const L=await get('reports');$('reps').innerHTML=L.map(x=>`<div class="li"><b>${esc(x.nickname)}</b> <span class="s">${when(x.created_at)} · ${x.n} segnalazion${x.n===1?'e':'i'}${x.reasons?' · '+esc(x.reasons):''}${x.hidden?' · già nascosto':''}</span><br>${esc(x.body)}<div class="row"><button class="b2" data-r="msg_del" data-id="${x.id}">Elimina</button><button class="b2" data-r="msg_ok" data-id="${x.id}">Va bene</button><button class="b2" data-r="mute" data-p="${x.player_id}">Silenzia 24 h</button></div></div>`).join('')||'<span class="s">Nessun messaggio segnalato</span>'}catch(e){}}
 $('reps').onclick=async e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=b.dataset.r;if(await act(r,r==='mute'?{player:b.dataset.p,hours:24}:{id:+b.dataset.id}))say('Fatto');loadReps();loadChat()};
-const OPN={maint:'Manutenzione',ban:'Account bloccato',unban:'Account sbloccato',rename:'Nome cambiato',load:'Ritorno a una copia',reset:'Partita azzerata',give:'Regalo',species:'Creatura regalata',msg:'Messaggio nel gioco',mute:'Silenzio chat',hide:'Nascosto da classifica',show:'Mostrato in classifica',gift:'Regalo',gift_cancel:'Regalo annullato',flag_ok:'Controllo visto',flag_del:'Controllo tolto',mail:'Segnate come aggiunte',msg_del:'Messaggio eliminato',msg_ok:'Messaggio approvato',switch:'Interruttore',say_chat:'Avviso in chat',say_push:'Notifica',pin_new:'PIN creato',pin_change:'PIN cambiato',pin_locked:'PIN bloccato per troppi errori'};
-const ldet=x=>{const d=x.detail||{};return x.op==='mute'?(+d.hours?d.hours+' h':'tolto'):x.op==='gift'?(SPN[d.species]||d.species):x.op==='rename'?'da '+d.old+' a '+d.nick:x.op==='give'?[+d.astri?fmt(d.astri)+' Astri':'',+d.gold?fmt(d.gold)+' oro':''].filter(Boolean).join(', ')+(d.msg?' · «'+d.msg.it+'»':''):x.op==='species'?(SPN[d.species]||d.species)+(d.msg?' · «'+d.msg.it+'»':''):x.op==='maint'?(d.on?(d.mode==='beta'?'beta chiusa':'gioco chiuso'):'gioco riaperto'):x.op==='switch'?(d.on?'acceso':'spento'):x.op==='flag_del'?(FK[d.kind]||d.kind||''):d.body||d.it||''};
+const OPN={maint:'Manutenzione',ban:'Account bloccato',unban:'Account sbloccato',rename:'Nome cambiato',load:'Ritorno a una copia',reset:'Partita azzerata',give:'Regalo',species:'Creatura regalata',msg:'Messaggio nel gioco',mute:'Silenzio chat',hide:'Nascosto da classifica',show:'Mostrato in classifica',gift:'Regalo',gift_cancel:'Regalo annullato',flag_ok:'Controllo visto',flag_del:'Controllo tolto',flag_open:'Controllo riaperto',mail:'Segnate come aggiunte',msg_del:'Messaggio eliminato',msg_ok:'Messaggio approvato',switch:'Interruttore',say_chat:'Avviso in chat',say_push:'Notifica',pin_new:'PIN creato',pin_change:'PIN cambiato',pin_locked:'PIN bloccato per troppi errori'};
+const ldet=x=>{const d=x.detail||{};return x.op==='mute'?(+d.hours?d.hours+' h':'tolto'):x.op==='gift'?(SPN[d.species]||d.species):x.op==='rename'?'da '+d.old+' a '+d.nick:x.op==='give'?[+d.astri?fmt(d.astri)+' Astri':'',+d.gold?fmt(d.gold)+' oro':''].filter(Boolean).join(', ')+(d.msg?' · «'+d.msg.it+'»':''):x.op==='species'?(SPN[d.species]||d.species)+(d.msg?' · «'+d.msg.it+'»':''):x.op==='maint'?(d.on?(d.mode==='beta'?'beta chiusa':'gioco chiuso'):'gioco riaperto'):x.op==='switch'?(d.on?'acceso':'spento'):x.op==='flag_del'||x.op==='flag_open'?(FK[d.kind]||d.kind||''):d.body||d.it||''};
 $('log').onclick=async e=>{const b=e.target.closest('[data-undo]');if(!b)return;b.disabled=true;try{const r=await post(RPC+'dj_admin_undo',{p_key:AK,p_id:+b.dataset.undo});if(!r.ok)throw 0;const j=await r.json();say(j.err?ERR[j.err]||'Non riuscito':'Azione annullata')}catch(x){say('Collegamento non riuscito: riprova')}loadLog();loadFlags();loadAdm();loadChat()};
 async function loadLog(){try{const L=await get('log');$('log').innerHTML=L.map(x=>`<div class="li"><span class="s">${when(x.at)}</span> <b>${OPN[x.op]||esc(x.op)}</b> ${esc(x.op==='switch'?(SW[x.target]||[x.target])[0]:x.target||'')} <span class="s">${esc(ldet(x))}</span>${x.seen&&!x.undone_at?` · <span class="s">${x.seen.tot>1?`letto da ${fmt(x.seen.n)} su ${fmt(x.seen.tot)}`:x.seen.n?'letto':'non ancora letto'}</span>`:''}${x.undone_at?' · <span class="s">annullata</span>':x.can?` <button class="b2" style="padding:4px 10px" data-undo="${x.id}">Annulla</button>`:''}</div>`).join('')||'<span class="s">Ancora nessuna azione</span>'}catch(e){}}
 $('psave').onclick=async()=>{const n=$('pnew').value;if(!/^[0-9]{6,12}$/.test(n))return say('Il PIN deve avere da 6 a 12 cifre');try{const r=await post(RPC+'dj_admin_pin_set',{p_key:AK,p_old:$('pold').value,p_new:n});if(!r.ok)throw 0;const c=await r.json();if(c==='ok'){PIN='';$('pold').value=$('pnew').value='';say('PIN salvato')}else say(ERR['pin_'+c]||'Non riuscito')}catch(e){say('Collegamento non riuscito: riprova')}loadState();loadLog()};
