@@ -10,7 +10,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 main{max-width:980px;margin:0 auto;padding:18px 14px 40px}
 h1{font-size:20px;margin:0 0 2px}#upd{color:var(--mut);font-size:13px;margin-bottom:16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,45%),1fr));gap:10px}
 .k{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
 .k b{display:block;font-size:28px;font-variant-numeric:tabular-nums}.k span{color:var(--mut);font-size:13px}.k i{color:var(--ok);font-style:normal;font-size:13px}
 h2{font-size:15px;margin:22px 0 8px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
@@ -22,7 +22,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 .arcano{color:#c77dff}.eterno{color:#ffcf4a}.segreto{color:#ff5a5a}
 .tabs{display:flex;gap:6px;margin:0 0 14px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}.tabs button{flex:1;padding:10px 2px;border-radius:9px;background:var(--card);border:1px solid var(--line);font:600 13px system-ui,sans-serif;color:var(--mut);cursor:pointer}.tabs .on{background:var(--acc);color:#1b1008}
 [hidden]{display:none!important}.b2.on{background:var(--acc);color:#1b1008;border-color:var(--acc)}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.b2{background:#2a2638;color:var(--tx);border:1px solid #453e5c;border-radius:8px;padding:9px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}.b2:disabled{opacity:.5}.red{background:#4a1f22;border-color:#8a3a3a;color:#ffb3a8}
-.in{width:100%;background:#15131f;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--tx);font:15px system-ui,sans-serif}.row .in{flex:1;width:auto;min-width:120px}.s{color:var(--mut);font-size:12.5px}.sec{font-size:12px;color:var(--mut);margin-top:14px;font-weight:600;text-transform:uppercase}
+.flt{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,45%),1fr));gap:8px;margin-top:8px}.flt label{font-size:12px;color:var(--mut)}.flt .in{margin-top:3px}.flt .in.on{border-color:var(--acc)}.in{width:100%;background:#15131f;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--tx);font:15px system-ui,sans-serif}.row .in{flex:1;width:auto;min-width:120px}.s{color:var(--mut);font-size:12.5px}.sec{font-size:12px;color:var(--mut);margin-top:14px;font-weight:600;text-transform:uppercase}
 .li{padding:8px 0;border-top:1px solid var(--line);font-size:14px}.li:first-child{border-top:0}.pl:first-child{border-top:0!important}.pl{display:flex;justify-content:space-between;gap:8px;cursor:pointer;width:100%;background:none;border:0;border-top:1px solid var(--line);color:var(--tx);text-align:left;font:14px/1.4 system-ui,sans-serif;padding:9px 0}
 .sw{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.sw:first-child{border-top:0}.sw>div{flex:1}.tg{width:46px;height:26px;border-radius:13px;background:#4a4360;border:0;position:relative;cursor:pointer;flex:none}.tg:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:10px;background:#bbb}.tg.y{background:var(--ok)}.tg.y:after{left:23px;background:#fff}
 #dlg{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}#dlg .box{width:100%;max-width:420px;max-height:92vh;overflow-y:auto}#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#ece8f5;color:#14121c;border-radius:10px;padding:10px 16px;font-weight:600;font-size:14px;z-index:30;max-width:92vw}
@@ -57,7 +57,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 </section>
 <section id="t-gioc" hidden>
 <h2>Cerca giocatore</h2><input class="in" id="pq" placeholder="Nome, o parte del nome" autocomplete="off" autocapitalize="off" spellcheck="false">
-<div class="row"><button class="b2 on" data-pf="">Tutti</button><button class="b2" data-pf="old:">Non aggiornati</button></div>
+<div class="flt" id="pf"></div><div class="row"><button class="b2" id="pfx" hidden>Azzera filtri</button></div>
 <div id="pcard"></div>
 <h2>Il mio account</h2><div class="box" id="pme"></div>
 <h2 id="plh">Visti di recente</h2><div class="box" id="plist"></div><div class="note">La versione è quella dell'ultima volta che il gioco ha inviato i dati: chi si è appena aggiornato può risultare indietro per qualche minuto.</div>
@@ -264,12 +264,31 @@ const G2=new Set(['maint','ban','unban','rename','load','reset','give','species'
 async function act(op,args,pin){try{const r=await post(RPC+(G2.has(op)?'dj_admin_game':'dj_admin_do'),{p_key:AK,p_op:op,p_args:args,p_pin:pin?PIN:null});if(!r.ok)throw 0;const j=await r.json();
  if(j.err){if(/^pin_/.test(j.err))PIN='';say(ERR[j.err]||'Non riuscito');return null}return j}catch(e){say('Collegamento non riuscito: riprova');return null}}
 const ago=t=>{if(!t)return 'mai';const m=(Date.now()-new Date(t))/6e4;return m<2?'adesso':m<60?Math.round(m)+' min fa':m<1440?Math.round(m/60)+' h fa':Math.round(m/1440)+' g fa'};
-let pseq=0,PF='';
-document.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{PF=b.dataset.pf;document.querySelectorAll('[data-pf]').forEach(x=>x.classList.toggle('on',x===b));loadPlayers()});
-const PLG={it:'Italiano',...MLG},ME='DoubleG',plRow=x=>`<button class="pl" data-pl="${x.id}"><span><b>${esc(x.nickname)}</b>${x.muted?' · silenziato':''}${x.hidden?' · nascosto':''}${x.banned?' · bloccato':''}<br><span class="s">Zona ${x.zone} · Potere ${fmt(x.power)} · ${PLG[x.lang]||'Lingua sconosciuta'}<br>Versione ${esc(x.ver||'sconosciuta')} ${x.old?'<b style="color:#ffb35a">· da aggiornare</b>':'<b style="color:var(--ok)">· ultima</b>'}</span></span><span class="s">${ago(x.seen)}</span></button>`;
-async function loadPlayers(){const s=++pseq,q=$('pq').value.trim();try{const[M,A]=await Promise.all([get('players',ME),get('players',q||PF)]);if(s!==pseq)return;
- const me=M.find(x=>x.nickname===ME),L=A.filter(x=>x.nickname!==ME);$('pme').innerHTML=me?plRow(me):'<span class="s">Account '+ME+' non trovato</span>';
- $('plh').textContent=q?`Risultati (${L.length})`:PF?`Non aggiornati (${L.length})`:'Visti di recente';$('plist').innerHTML=L.map(plRow).join('')||'<span class="s">Nessun giocatore trovato</span>'}catch(e){if(s===pseq)$('plist').textContent='Errore nel caricamento'}}
+let pseq=0,PALL=[];
+// filtri: ogni voce è [valore, testo, prova]; si sommano fra loro e con il nome cercato
+const DAY=864e5,since=t=>t?Date.now()-new Date(t):1/0,ZR=(a,b)=>x=>x.zone>=a&&x.zone<=b;
+const PFL={
+ lang:['Lingua',[['','Tutte'],['it','Italiano',x=>x.lang==='it'],...Object.entries(MLG).map(([k,v])=>[k,v,x=>x.lang===k]),['?','Sconosciuta',x=>!x.lang]]],
+ seen:['Ultima visita',[['','Sempre'],['1','Nelle ultime 24 ore',x=>since(x.seen)<=DAY],['7','Negli ultimi 7 giorni',x=>since(x.seen)<=7*DAY],['a3','Assenti da 3 giorni o più',x=>since(x.seen)>=3*DAY],['a7','Assenti da 7 giorni o più',x=>since(x.seen)>=7*DAY]]],
+ zone:['Zone completate',[['','Tutte'],['0','Nessuna',ZR(0,0)],['1','1-5 · Inferno',ZR(1,5)],['2','6-10 · Purgatorio',ZR(6,10)],['3','11-15 · Terra',ZR(11,15)],['4','16-20 · Paradiso',ZR(16,20)],['5','21-25 · Luna',ZR(21,99)],['h','In Modalità Inferno',x=>x.hell>0]]],
+ ver:['Versione',[['','Tutte'],['old','Da aggiornare',x=>x.old],['new','Ultima',x=>!x.old]]],
+ dev:['Gioca da',[['','Tutti'],['app','App installata',x=>x.app===true],['web','Browser',x=>x.app===false]]],
+ acc:['Account',[['','Tutti'],['new','Iscritti da 7 giorni o meno',x=>since(x.created)<=7*DAY],['noem','Senza email collegata',x=>!x.login],['em','Con email collegata',x=>x.login],['push','Notifiche attive',x=>x.push],['nopush','Senza notifiche',x=>!x.push]]],
+ chk:['Controllo',[['','Tutti'],['flag','Con controlli aperti',x=>x.flags>0],['mut','Silenziati',x=>x.muted],['hid','Nascosti dalla classifica',x=>x.hidden],['ban','Bloccati',x=>x.banned]]],
+ ord:['Ordina per',[['','Ultima visita'],['pow','Potere'],['zone','Zona'],['new','Iscritti più di recente'],['nick','Nome']]]};
+const PORD={'':(a,b)=>new Date(b.seen||0)-new Date(a.seen||0),pow:(a,b)=>b.power-a.power,zone:(a,b)=>b.zone-a.zone||b.power-a.power,new:(a,b)=>new Date(b.created)-new Date(a.created),nick:(a,b)=>a.nickname.localeCompare(b.nickname)};
+$('pf').innerHTML=Object.entries(PFL).map(([k,[n,o]])=>`<label>${n}<select class="in" data-pfk="${k}">${o.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>`).join('');
+const pfAll=()=>[...document.querySelectorAll('[data-pfk]')];
+// accanto a ogni voce il numero di giocatori, contando gli altri filtri già scelti
+function drawPlayers(){const q=$('pq').value.trim().toLowerCase(),F={};pfAll().forEach(s=>F[s.dataset.pfk]=s.value);
+ const ok=(x,skip)=>x.nickname.toLowerCase().includes(q)&&Object.keys(PFL).every(k=>k===skip||k==='ord'||!F[k]||PFL[k][1].find(o=>o[0]===F[k])[2](x));
+ pfAll().forEach(s=>{const k=s.dataset.pfk;s.classList.toggle('on',!!s.value);if(k==='ord')return;const L=PALL.filter(x=>ok(x,k));PFL[k][1].forEach(([v,l,f],i)=>s.options[i].textContent=`${l} (${v?L.filter(f).length:L.length})`)});
+ const L=PALL.filter(x=>ok(x)).sort(PORD[F.ord]),on=Object.keys(F).some(k=>F[k]);
+ $('pfx').hidden=!on;$('plh').textContent=`${q||on&&L.length<PALL.length?'Trovati':'Tutti i giocatori'} (${L.length})`;$('plist').innerHTML=L.map(plRow).join('')||'<span class="s">Nessun giocatore trovato</span>'}
+$('pf').onchange=drawPlayers;$('pfx').onclick=()=>{pfAll().forEach(s=>s.value='');drawPlayers()};
+const PLG={it:'Italiano',...MLG},ME='DoubleG',plRow=x=>`<button class="pl" data-pl="${x.id}"><span><b>${esc(x.nickname)}</b>${x.muted?' · silenziato':''}${x.hidden?' · nascosto':''}${x.banned?' · bloccato':''}${x.flags?' · <span style="color:#ffb35a">controllo aperto</span>':''}<br><span class="s">Zona ${x.zone} · Potere ${fmt(x.power)} · ${PLG[x.lang]||'Lingua sconosciuta'}<br>Versione ${esc(x.ver||'sconosciuta')} ${x.old?'<b style="color:#ffb35a">· da aggiornare</b>':'<b style="color:var(--ok)">· ultima</b>'}</span></span><span class="s">${ago(x.seen)}</span></button>`;
+async function loadPlayers(){const s=++pseq;try{const A=await get('players','all:');if(s!==pseq)return;
+ const me=A.find(x=>x.nickname===ME);PALL=A.filter(x=>x.nickname!==ME);$('pme').innerHTML=me?plRow(me):'<span class="s">Account '+ME+' non trovato</span>';drawPlayers()}catch(e){if(s===pseq)$('plist').textContent='Errore nel caricamento'}}
 async function openPlayer(id){CUR=id;try{const p=await get('player',id);if(CUR!==id)return;if(!p)return void($('pcard').innerHTML='');
  $('pcard').innerHTML=`<h2>Scheda</h2><div class="box"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:18px">${esc(p.nickname)}</b><button class="b2" data-a="close">Chiudi</button></div>
  <div class="s">Zona completata ${p.zone} · Potere ${fmt(p.power)} · Creature ${fmt(p.creatures)} · Torre ${fmt(p.tower)}<br>Astri ${p.astri==null?'?':fmt(p.astri)} · Oro ${p.gold==null?'?':fmt(p.gold)} (dati di ${ago(p.tele_at)})<br>Iscritto il ${when(p.created_at)} · Salvato ${ago(p.save_at)}<br>${p.app===true||p.app==='true'?'App installata':'Da browser'} · ${PLG[p.lang]||'Lingua sconosciuta'} · Versione ${esc(p.ver||'?')} · Email collegata: ${p.login?'sì':'no'} · Notifiche: ${p.push?'sì':'no'}${p.flags?` · <b>${p.flags} controlli aperti</b>`:''}</div>
@@ -307,7 +326,7 @@ $('pcard').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;i
  else if(a==='msg'||a==='push'){const o=await ask(`${a==='msg'?'Messaggio nel gioco':'Notifica'} a <b>${n}</b>${a==='msg'?`<div class="s" style="margin-top:6px">${$('pcard').dataset.push?'Manda anche la notifica, dopo 2 minuti.':'Non ha le notifiche attive: lo vedrà quando apre il gioco.'}</div>`:''}<div style="margin-top:8px">${mForm()}</div>`,true,'Manda');if(o)r=await act(a==='msg'?'msg':'say_push',{player:id,...Object.fromEntries(Object.entries(o).filter(([k,v])=>v.trim()).map(([k,v])=>[k,v.trim()]))},true)}
  if(r){say('Fatto');if(CUR===id)openPlayer(id);loadPlayers()}};
 $('plist').onclick=$('pme').onclick=e=>{const b=e.target.closest('[data-pl]');if(b){openPlayer(b.dataset.pl);scrollTo(0,0)}};
-let qt=0;$('pq').oninput=()=>{clearTimeout(qt);qt=setTimeout(loadPlayers,300)};
+$('pq').oninput=drawPlayers;
 const SW={chat:['Chat','Spenta: nessuno può scrivere, i messaggi restano visibili'],reg:['Nuove registrazioni','Spente: chi prova a creare un account legge che le iscrizioni sono chiuse'],event:['Evento della domenica','Spento: niente Krampus né avvisi, la data mostrata slitta di una settimana'],discord:['Messaggi automatici su Discord','Spenti: niente drop, catture ed evento']};
 const CMD={load:'Ritorno a una copia',reset:'Azzera partita',give:'Oro o Astri',species:'Creatura',take:'Creatura ripresa',msg:'Messaggio'};
 $('mbtn').onclick=async()=>{const on=!ST.maint.on;if(on)try{localStorage.setItem('dj_allow',$('mall').value.trim())}catch(e){}
