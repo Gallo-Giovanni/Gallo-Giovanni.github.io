@@ -200,7 +200,9 @@ document.getElementById('trbtn').onclick=async()=>{trOn=true;try{localStorage.se
 
 // 26/12/2026: controlli in parole semplici. Una scheda per giocatore: cosa è successo, perché è sospetta, cosa fare. Regole in supabase/2026-12-26_controlli.sql
 const RPF='https://nvfpiwrienohvavvceqi.supabase.co/rest/v1/rpc/';
-const FK={zone_jump:'Salto di zone',power_jump:'Potere salito di colpo',clock:'Troppe ore di gioco',tamper:'Partita diversa dal previsto',iri_many:'Troppe iridescenti',fast_zone:'Record troppo veloce',tower_jump:'Salto di piani nella Torre',event_dmg:'Danno al mostro della domenica troppo alto',power_high:'Potere sopra gli altri',gold_high:'Troppo oro',astri_high:'Troppi Astri'};
+const FK={zone_jump:'Salto di zone',power_jump:'Potere salito di colpo',clock:'Troppe ore di gioco',tamper:'Partita diversa dal previsto',iri_many:'Troppe iridescenti',fast_zone:'Record troppo veloce',tower_jump:'Salto di piani nella Torre',event_dmg:'Danno al mostro della domenica troppo alto',power_high:'Potere sopra gli altri',gold_high:'Troppo oro',astri_high:'Troppi Astri',fish_big:'Pesce troppo grande'};
+// pesci nell'ordine di F.PESCA.W (core.js): acqua * 5 + pesce
+const FISH=['Trota di Brace','Carpa di Zolfo','Anguilla Incatenata','Rospo Lanterna','Leviatano di Magma','Trota Grigia','Carpa dei Sospiri','Pesce Lanterna','Razza dei Sussurri','Storione di Quarzo','Trota di Fiume','Carpa Imperiale','Salmone Corazzato','Anguilla del Vulcano','Drago di Fiume','Pesce Piuma','Pesce Nuvola','Pesce Aureola','Manta Celeste','Balena Cherubina',"Triglia d'Argento",'Carpa dei Crateri','Anguilla di Marea','Razza Nascosta','Pesce Luna'];
 const big=n=>{n=+n||0;const f=(v,u)=>v.toLocaleString('it-IT',{maximumFractionDigits:v<10?1:0})+u;return n>=1e9?f(n/1e9,n>=1.95e9||n<1e9?' miliardi':' miliardo'):n>=1e6?f(n/1e6,' milioni'):fmt(Math.round(n))};
 const zn=z=>z>100?'zona infernale '+(z-100):'zona '+z;
 const FT={
@@ -214,6 +216,7 @@ const FT={
  gold_high:d=>[`Ha ${big(d.gold)} di oro in zona ${d.zone}.`,`In ${fmt(d.h)} ore dall'iscrizione anche il più veloce non supererebbe ${big(d.max)}.`],
  astri_high:d=>[`Ha ${fmt(d.astri)} Astri.`,`Dall'iscrizione, contando i tuoi regali, ne potrebbe avere al massimo circa ${fmt(d.max)}.`],
  iri_many:d=>[`Ha trovato ${d.n} creature iridescenti.`,`Con le sue uccisioni se ne aspettano circa ${String(d.att).replace('.',',')}. Può essere fortuna: guarda la partita prima di decidere.`],
+ fish_big:d=>[`Ha mandato alla classifica della pesca: ${FISH[d.fish]||'un pesce'} di ${String(d.cm).replace('.',',')} cm.`,`Con i giorni passati dall'iscrizione si arriva al massimo a circa ${String(d.max).replace('.',',')} cm. Il record non è entrato in classifica.`],
  tamper:()=>['La partita sul telefono è diversa dall\'ultima scritta dal gioco.','Da sola non vuol dire niente: può essere una copia vecchia del gioco.']};
 const ftx=x=>{try{return (FT[x.kind]||(()=>[FK[x.kind]||x.kind,'']))(x.detail||{}).map(esc)}catch(e){return [esc(FK[x.kind]||x.kind),'']}};
 async function loadFlags(){

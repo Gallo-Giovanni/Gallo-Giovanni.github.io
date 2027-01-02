@@ -2,7 +2,7 @@
 // I dati arrivano da dj-save-view ({all:{off}}), a blocchi. Nomi dei personaggi da SPC in index.html
 (()=>{
 const IMG='https://gallo-giovanni.github.io/idle-tamers/',
-PET={micio:['Pipistrello Stellare','pet_pipistrello'],volpe:['Volpe Lunare','pet_volpe'],draghetto:['Draghetto di Brace','pet_draghetto'],seraphel:['Seraphel, Angelo caduto',''],ippogrifo:["Ippogrifo d'Argento",'pet_ippogrifo']},
+PET={micio:['Pipistrello Stellare','pet_pipistrello'],volpe:['Volpe Lunare','pet_volpe'],draghetto:['Draghetto di Brace','pet_draghetto'],seraphel:['Seraphel, Angelo caduto',''],ippogrifo:["Ippogrifo d'Argento",'pet_ippogrifo'],pesce:['Pesce Errante','']},
 FISSI={hero:'Protagonista',grillo:'Grillo',hero_arc:'Succube',hero_mag:'Negromante'},
 BZ={revuoto:5,reginaquarzo:10,imperatore:15,divoratore:20,diana:25},
 RAR={segreto:['Segreti','#ffffff'],eterno:['Eterni','#1FE0D0'],arcano:['Arcani','#E8334F']},
