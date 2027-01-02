@@ -57,7 +57,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 </section>
 <section id="t-idee" hidden>
 <h2>Idee dei giocatori</h2>
-<div class="box"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span id="ideetot" class="s">Caricamento…</span><button id="ideecp" class="b2" hidden>Copia tutte</button></div><div id="ideelist" style="margin-top:8px"></div></div>
+<div class="box"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span id="ideetot" class="s">Caricamento…</span><button id="ideecp" class="b2" hidden>Copia</button></div><div id="ideeflt" class="row"></div><div id="ideelist" style="margin-top:8px"></div></div>
 <div class="note">Arrivano dalla pagina <a style="color:var(--acc)" href="../ideas/">delle idee</a>. Il nome lo scrive chi manda l'idea: non è controllato.</div>
 </section>
 <section id="t-gioc" hidden>
@@ -395,5 +395,5 @@ load();loadAdm();loadFlags();loadChat();
 setInterval(()=>{load();loadAdm();loadFlags()},60000);setInterval(loadChat,30000);
 </script>
 <script src="collezioni.js?v=2"></script>
-<script src="idee.js?v=1"></script>
+<script src="idee.js?v=2"></script>
 </body></html>
