@@ -4,9 +4,11 @@
 const IMG='https://gallo-giovanni.github.io/idle-tamers/',
 PET={micio:['Pipistrello Stellare','pet_pipistrello'],volpe:['Volpe Lunare','pet_volpe'],draghetto:['Draghetto di Brace','pet_draghetto'],seraphel:['Seraphel, Angelo caduto',''],ippogrifo:["Ippogrifo d'Argento",'pet_ippogrifo']},
 FISSI={hero:'Protagonista',grillo:'Grillo',hero_arc:'Succube',hero_mag:'Negromante'},
+BZ={revuoto:5,reginaquarzo:10,imperatore:15,divoratore:20,diana:25},
 RAR={segreto:['Segreti','#ffffff'],eterno:['Eterni','#1FE0D0'],arcano:['Arcani','#E8334F']},
 SLOT={arma:'Arma',secondaria:'Secondaria',elmo:'Elmo',corazza:'Corazza',gambe:'Gambe',stivali:'Stivali',guanti:'Guanti',collana:'Collana',orecchini:'Orecchini',anello:'Anello'},
 ACH=[["k1","Primo sangue"],["k100","Cento anime"],["k1000","Mille caduti"],["k10k","Flagello dei dannati"],["b10","In marcia"],["boss1","Regicida"],["boss2","Taglialegna"],["boss3","Domatore di fiamme"],["boss4","Oltre l'Abisso"],["luna1","Polvere di Luna"],["boss5","Eclissi"],["c1","Primo amico"],["c4","Piccolo zoo"],["c7","Bestiario dell'Inferno"],["c14","Bestiario del Purgatorio"],["c21","Bestiario della Terra"],["c28","Bestiario del Paradiso"],["c35","Bestiario della Luna"],["leg","Bagliore leggendario"],["arc","Bagliore arcano"],["full","Squadra al completo"],["portal1","Oltre il velo"],["guard","Custode vincolato"],["giant","Gigante abbattuto"],["tower10","Gradini di cenere"],["tower50","Vetta dei Dannati"],["tower100","Oltre la vetta"],["tower150","Senza fine"],["sky15","Volta celeste"],["skyl","Firmamento d'argento"],["hell1","Brucia ancora"],["hell5","Due volte re"],["hell15","Corona di lava"],["hell25","L'ultima fiamma"],["mark10","Marchiati a fuoco"],["markall","Nessuno escluso"]],
+ZON=[null, "Cancelli dell'Inferno", "Fiume di Brace", "Fosse di Zolfo", "Ponte delle Catene", "Trono di Lucifero", "Spiaggia delle Anime", "Rovine Grigie", "Scalinata del Pentimento", "Bosco dei Sussurri", "Cima di Quarzo", "Villaggio di Confine", "Campi in Fiamme", "Foresta Fumante", "Mura del Regno", "Vulcano dell'Imperatore", "Soglia delle Nuvole", "Giardini Celesti", "Coro Spezzato", "Stelle Spente", "Trono Celeste", "Mare della Tranquillità", "Crateri d'Argento", "Valle delle Cose Perdute", "Faccia Nascosta", "Tempio di Diana"],
 TIT={t5:'Prima Scintilla',t20:'Fiamma Primordiale'};
 let D=null,AT=0,BUSY=0,BAD=0,VIS='',LIST={};const OPEN={};
 const nm=k=>SPN[k]||FISSI[k]||k,sl=s=>/^anello/.test(s)?'anello':s,
@@ -19,9 +21,14 @@ function row(id,t,sub,pic,own,extra){LIST[id]=[t,own];const n=own.length,g=new S
 const sec=(id,t,n,h)=>`<details data-g="col-${id}" ${OPEN[id]?'open':''} data-cs="${id}"><summary style="cursor:pointer;padding:10px 0;font-weight:700">${t} <span class="s">${n}</span></summary><div class="box" style="margin-bottom:10px">${h}</div></details>`;
 function draw(){const box=$('colbox');if(!D)return;const P=D.filter(p=>!VIS||Date.now()-new Date(p.at)<VIS*864e5),N=P.length;LIST={};
  const own=(f,d,o)=>P.filter(f).map(p=>[p,d?d(p):'',o?o(p):0]),pct=n=>N?Math.round(100*n/N)+'% dei giocatori':'';
- const cre=CGRP.map(([t,f],gi)=>{const A=SPC.filter(f);let tot=0;const h=A.map(x=>{const k=x[0],O=own(p=>k in p.r,p=>'Lv '+p.r[k]+(p.i[k]?' · ✦ iridescente':''),p=>(p.i[k]?1000:0)+p.r[k]),I=O.filter(o=>o[0].i[k]);tot+=O.length;
-  const T=RTAG[x[2]]||['',''];return row('c:'+k,x[1],`<span style="color:${T[1]}">${T[0]}</span> · ${pct(O.length)}`,img(por(k)),O)+(I.length?row('i:'+k,x[1]+' iridescente','<span style="color:#D9C8FF">✦ Iridescente</span>',img('discord/iri_'+k+'.png'),I.map(o=>[o[0],'dopo '+fmt(o[0].i[k])+' sconfitti · Lv '+o[0].r[k],-o[0].i[k]])):'')}).join('');return sec('c'+gi,t,`${fmt(tot)} catturate`,h)}).join('');
- const IR=P.flatMap(p=>Object.keys(p.i).map(k=>[p,nm(k)+' · dopo '+fmt(p.i[k])+' sconfitti',-p.i[k]])),
+ const cre=CGRP.map(([t,f],gi)=>{const A=SPC.filter(f);let tot=0;const h=A.map(x=>{const k=x[0],O=own(p=>k in p.r,p=>'Lv '+p.r[k]+(p.i[k]?' · ✦ iridescente':''),p=>(p.i[k]?1000:0)+p.r[k]);tot+=O.length;
+  const T=RTAG[x[2]]||['',''];return row('c:'+k,x[1],`<span style="color:${T[1]}">${T[0]}</span> · ${pct(O.length)}`,img(por(k)),O)}).join('');return sec('c'+gi,t,`${fmt(tot)} catturate`,h)}).join('');
+ const zon=(p,k,t)=>{const z=(p.iz||{})[k]||({boss:1,segreto:1}[(SPC.find(x=>x[0]===k)||[])[2]]&&BZ[k.replace(/_s$/,'')]);return z?`${ZON[z]} (zona ${z})`:t},
+ // iridescenti in una sezione loro, divise per regno: solo quelle trovate
+ IG=CGRP.map(([t,f])=>{const A=SPC.filter(f),h=A.map(x=>{const k=x[0],O=own(p=>p.i[k],p=>zon(p,k,t)+' · dopo '+fmt(p.i[k])+' sconfitti · Lv '+p.r[k],p=>-p.i[k]),T=RTAG[x[2]]||['',''];
+  return O.length?[row('i:'+k,x[1],`<span style="color:${T[1]}">${T[0]}</span> · ${[...new Set(O.map(o=>zon(o[0],k,t)))].join(', ')}<br>${O.slice(0,4).map(o=>'<b style="color:var(--tx)">'+esc(o[0].n)+'</b>').join(', ')}${O.length>4?' e altri '+(O.length-4):''}`,img(/_[sp]$/.test(k)?por(k):'discord/iri_'+k+'.png'),O),O.length]:null}).filter(Boolean);
+  return h.length?`<div class="sec" style="color:#D9C8FF">✦ ${t} iridescenti <span class="s">${h.length} su ${A.length} creature</span></div>${h.map(r=>r[0]).join('')}`:''}).join(''),
+ IR=P.flatMap(p=>Object.keys(p.i).map(k=>[p,nm(k)+' · '+zon(p,k,(SPC.find(x=>x[0]===k)||[])[3]||'Portale')+' · dopo '+fmt(p.i[k])+' sconfitti',-p.i[k]])),
  pets=Object.entries(PET).map(([k,v])=>{const O=own(p=>p.pets.includes(k));return row('p:'+k,v[0],pct(O.length),img(v[1]&&'av/'+v[1]+'.webp'),O)}).join(''),
  IT=r=>P.flatMap(p=>p.it.filter(x=>x[0]===r).map(x=>[p,x])),
  ogg=Object.entries(RAR).map(([r,[t,c]])=>{const A=IT(r),by=Object.keys(SLOT).map(s=>{const O=A.filter(([,x])=>sl(x[1])===s).map(([p,x])=>[p,`Lv ${x[3]}${x[2]?' · '+esc(x[2]):''} · ${esc(dove(x[4]))}`,x[3]]);return row('o:'+r+s,SLOT[s],'',img('discord/item_'+s+'.png'),O)}).join('');
@@ -32,6 +39,7 @@ function draw(){const box=$('colbox');if(!D)return;const P=D.filter(p=>!VIS||Dat
  row('k:iri','Tutte le iridescenti','','',IR);
  const K=[['Giocatori',N,''],['Creature catturate',P.reduce((a,p)=>a+Object.keys(p.r).filter(k=>SPN[k]).length,0),''],['✦ Iridescenti',IR.length,'k:iri'],['Oggetti Segreti',IT('segreto').length,'o:segreto'],['Oggetti Eterni',IT('eterno').length,'o:eterno'],['Oggetti Arcani',IT('arcano').length,'o:arcano']];
  box.innerHTML=`<div class="grid">${K.map(([t,n,c])=>c?`<button class="k" data-col="${c}" style="text-align:left;color:inherit;font:inherit;cursor:pointer"><b>${fmt(n)}</b><span>${t} · chi le ha</span></button>`.replace(/chi le ha/,/Oggetti/.test(t)?'chi li ha':'chi le ha'):`<div class="k"><b>${fmt(n)}</b><span>${t}</span></div>`).join('')}</div>
+ <h2 style="color:#D9C8FF">✦ Iridescenti (${fmt(IR.length)})</h2><div class="box" id="coliri" style="border-color:#6a5f9a">${IG||'<span class="s">Nessuna, con questo filtro</span>'}</div>
  <h2>Creature</h2>${cre}<h2>Pet</h2><div class="box">${pets}</div><h2>Oggetti rari</h2>${ogg}<div class="box">${ru}</div><h2>Progressi</h2><div class="box">${mod}</div>${sec('ach','Achievement e titoli','chi li ha ottenuti',ach)}`;
  $('colst').textContent=`Letto alle ${new Date(AT).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`+(BAD?` · ${BAD} partite non leggibili`:'')}
 async function load(){if(BUSY||!AK)return;BUSY=1;$('colr').disabled=true;const L=[];let off=0,bad=0;
