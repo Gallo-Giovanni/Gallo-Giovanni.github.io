@@ -20,7 +20,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:700px){.two{grid-template-columns:1fr}}
 .err{color:#ff8a7a}.btn{background:var(--acc);color:#1b1008;border:0;border-radius:8px;padding:9px 14px;font-weight:600;font-size:14px;cursor:pointer}.btn:disabled{opacity:.5}.note{color:var(--mut);font-size:12px;margin-top:8px}
 .arcano{color:#c77dff}.eterno{color:#ffcf4a}.segreto{color:#ff5a5a}
-.tabs{display:flex;gap:6px;margin:0 0 14px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}.tabs button{flex:1;padding:10px 2px;border-radius:9px;background:var(--card);border:1px solid var(--line);font:600 13px system-ui,sans-serif;color:var(--mut);cursor:pointer}.tabs .on{background:var(--acc);color:#1b1008}
+.tabs{display:flex;gap:6px;margin:0 0 14px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}.tabs button{flex:1;padding:10px 2px;border-radius:9px;background:var(--card);border:1px solid var(--line);font:600 13px system-ui,sans-serif;color:var(--mut);cursor:pointer}.tabs button{min-width:0;overflow:hidden;text-overflow:ellipsis}@media(max-width:480px){.tabs{gap:4px}.tabs button{font-size:11.5px}}.tabs .on{background:var(--acc);color:#1b1008}
 [hidden]{display:none!important}.b2.on{background:var(--acc);color:#1b1008;border-color:var(--acc)}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.b2{background:#2a2638;color:var(--tx);border:1px solid #453e5c;border-radius:8px;padding:9px 12px;font:600 13px system-ui,sans-serif;cursor:pointer}.b2:disabled{opacity:.5}.red{background:#4a1f22;border-color:#8a3a3a;color:#ffb3a8}
 .flt{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,45%),1fr));gap:8px;margin-top:8px}.flt label{font-size:12px;color:var(--mut)}.flt .in{margin-top:3px}.flt .in.on{border-color:var(--acc)}.in{width:100%;background:#15131f;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--tx);font:15px system-ui,sans-serif}.row .in{flex:1;width:auto;min-width:120px}.s{color:var(--mut);font-size:12.5px}.sec{font-size:12px;color:var(--mut);margin-top:14px;font-weight:600;text-transform:uppercase}
 .li{padding:8px 0;border-top:1px solid var(--line);font-size:14px}.li:first-child{border-top:0}.pl:first-child{border-top:0!important}.pl{display:flex;justify-content:space-between;gap:8px;cursor:pointer;width:100%;background:none;border:0;border-top:1px solid var(--line);color:var(--tx);text-align:left;font:14px/1.4 system-ui,sans-serif;padding:9px 0}
@@ -33,7 +33,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 <body><main>
 <h1>Demon Journey · Cruscotto</h1>
 <div id="upd">Caricamento…</div>
-<nav class="tabs" id="tabs" hidden><button data-tab="dati" class="on">Dati</button><button data-tab="gioc">Giocatori</button><button data-tab="gioco">Gioco</button><button data-tab="reg">Registro</button></nav>
+<nav class="tabs" id="tabs" hidden><button data-tab="dati" class="on">Dati</button><button data-tab="gioc">Giocatori</button><button data-tab="coll">Collezioni</button><button data-tab="gioco">Gioco</button><button data-tab="reg">Registro</button></nav>
 <section id="t-dati">
 <div class="grid" id="kpi"></div>
 <div id="adm" hidden>
@@ -66,6 +66,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 <div id="pcard"></div>
 <h2>Il mio account</h2><div class="box" id="pme"></div>
 <h2 id="plh">Visti di recente</h2><div class="box" id="plist"></div><div class="note">La versione è quella dell'ultima volta che il gioco ha inviato i dati: chi si è appena aggiornato può risultare indietro per qualche minuto.</div>
+</section>
+<section id="t-coll" hidden>
+<div class="row" style="margin-top:0;align-items:center"><select class="in" id="colv" aria-label="Quali giocatori"><option value="">Tutti i giocatori</option><option value="7">Solo chi ha salvato negli ultimi 7 giorni</option><option value="1">Solo chi ha salvato nelle ultime 24 ore</option></select><button class="b2" id="colr">Aggiorna</button></div><div class="s" id="colst" style="margin:8px 0 12px"></div>
+<div id="colbox"></div><div class="note">Conta quello che c'è adesso nelle partite salvate online: un oggetto venduto o fuso sparisce dal conto. Gli account bloccati non ci sono.</div>
 </section>
 <section id="t-gioco" hidden>
 <div id="chatsec" hidden><h2>Chat del gioco</h2><div class="box"><div style="margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap"><button id="trall" class="btn">Leggi tutta la chat tradotta</button><button id="trbtn" class="btn" hidden>Traduci in italiano in automatico</button></div><div id="chatlist" style="max-height:420px;overflow-y:auto;font-size:14px"></div><div class="note" id="chatnote"></div></div></div>
@@ -379,9 +383,11 @@ const ldet=x=>{const d=x.detail||{};return x.op==='load'&&d.body?d.body:x.op==='
 $('log').onclick=async e=>{const b=e.target.closest('[data-undo]');if(!b)return;b.disabled=true;try{const r=await post(RPC+'dj_admin_undo',{p_key:AK,p_id:+b.dataset.undo});if(!r.ok)throw 0;const j=await r.json();say(j.err?ERR[j.err]||'Non riuscito':'Azione annullata')}catch(x){say('Collegamento non riuscito: riprova')}loadLog();loadFlags();loadAdm();loadChat()};
 async function loadLog(){try{const L=await get('log');$('log').innerHTML=L.map(x=>`<div class="li"><span class="s">${when(x.at)}</span> <b>${OPN[x.op]||esc(x.op)}</b> ${esc(x.op==='switch'?(SW[x.target]||[x.target])[0]:x.target||'')} <span class="s">${esc(ldet(x))}</span>${x.seen&&!x.undone_at?` · <span class="s">${x.seen.tot>1?`letto da ${fmt(x.seen.n)} su ${fmt(x.seen.tot)}`:x.seen.n?'letto':'non ancora letto'}</span>`:''}${x.undone_at?' · <span class="s">annullata</span>':x.can?` <button class="b2" style="padding:4px 10px" data-undo="${x.id}">Annulla</button>`:''}</div>`).join('')||'<span class="s">Ancora nessuna azione</span>'}catch(e){}}
 $('psave').onclick=async()=>{const n=$('pnew').value;if(!/^[0-9]{6,12}$/.test(n))return say('Il PIN deve avere da 6 a 12 cifre');try{const r=await post(RPC+'dj_admin_pin_set',{p_key:AK,p_old:$('pold').value,p_new:n});if(!r.ok)throw 0;const c=await r.json();if(c==='ok'){PIN='';$('pold').value=$('pnew').value='';say('PIN salvato')}else say(ERR['pin_'+c]||'Non riuscito')}catch(e){say('Collegamento non riuscito: riprova')}loadState();loadLog()};
-function tabLoad(){if(!AK)return;if(TAB==='gioc')loadPlayers();else if(TAB==='gioco'){loadState();loadReps()}else if(TAB==='reg'){loadState();loadLog()}}
-$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;TAB=b.dataset.tab;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));['dati','gioc','gioco','reg'].forEach(t=>$('t-'+t).hidden=t!==TAB);tabLoad();if(TAB==='gioco'){const c=$('chatlist');c.scrollTop=c.scrollHeight}scrollTo(0,0)};
+function tabLoad(){if(!AK)return;if(TAB==='gioc')loadPlayers();else if(TAB==='gioco'){loadState();loadReps()}else if(TAB==='reg'){loadState();loadLog()}else if(TAB==='coll')colLoad()}
+$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;TAB=b.dataset.tab;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));['dati','gioc','coll','gioco','reg'].forEach(t=>$('t-'+t).hidden=t!==TAB);tabLoad();if(TAB==='gioco'){const c=$('chatlist');c.scrollTop=c.scrollHeight}scrollTo(0,0)};
 $('tabs').hidden=!AK;
-load();loadAdm();loadFlags();loadChat();setInterval(()=>{load();loadAdm();loadFlags()},60000);setInterval(loadChat,30000);
+load();loadAdm();loadFlags();loadChat();
+setInterval(()=>{load();loadAdm();loadFlags()},60000);setInterval(loadChat,30000);
 </script>
+<script src="collezioni.js?v=1"></script>
 </body></html>
